@@ -15,12 +15,25 @@ const statusLogin = document.querySelector('#listing-status-login');
 const statusRefresh = document.querySelector('#listing-status-refresh');
 const statusSignOut = document.querySelector('#listing-status-sign-out');
 let statusRequest = 0;
+let submittedListing;
+const reviewNote = document.querySelector('#listing-review-note');
+const editSubmission = document.querySelector('#edit-submission');
+
+function clearReviewDetails() {
+  submittedListing = undefined;
+  reviewNote.hidden = editSubmission.hidden = true;
+}
+
+editSubmission.addEventListener('click', () => {
+  if (submittedListing) document.dispatchEvent(new CustomEvent('studio-load-submission', {detail:structuredClone(submittedListing)}));
+});
 
 async function refreshListingStatus(){
   const request = ++statusRequest;
+  clearReviewDetails();
   listingStatus.textContent = 'Checking submission status…';
   statusRefresh.disabled = true;
-  const {data, error} = await client.rpc('get_my_texture_guide_status');
+  const {data, error} = await client.rpc('get_my_texture_guide_submission');
   if (request !== statusRequest) return;
   statusRefresh.disabled = false;
   if (error) {
@@ -32,12 +45,19 @@ async function refreshListingStatus(){
     listingStatus.textContent = 'You haven’t submitted a listing yet.';
     return;
   }
-  const state = {pending:'Under review', approved:'Approved', declined:'Declined'}[submission.status];
+  const state = {pending:'Under review', approved:'Approved', declined:'Changes requested'}[submission.status];
   const date = new Date(submission.submitted_at).toLocaleDateString(undefined, {dateStyle:'medium'});
   listingStatus.textContent = (state || 'Status unavailable') + ' · Submitted ' + date;
+  submittedListing = submission.listing;
+  reviewNote.textContent = submission.review_note || '';
+  reviewNote.hidden = submission.status !== 'declined' || !submission.review_note;
+  editSubmission.textContent = submission.status === 'declined' ? 'Edit and resubmit' : 'Edit submitted listing';
+  editSubmission.hidden = !submittedListing;
 }
 const close = document.querySelector('#close-auth');
 const retry = document.querySelector('#retry-submission');
+const authDescription = document.querySelector('#studio-auth-description');
+const destination = document.querySelector('#code-destination');
 const title = document.querySelector('#studio-auth-title');
 
 async function finishSubmission() {
@@ -58,7 +78,7 @@ async function finishSubmission() {
     document.dispatchEvent(new Event('studio-verified-submission'));
     void refreshListingStatus();
   } catch {
-    feedback.textContent = 'Your email is verified, but we couldn’t submit the listing. Your draft is saved. Please try again.';
+    feedback.textContent = 'We couldn’t confirm your submission. Your draft is saved on this device. Try submitting again.';
     retry.textContent = 'Try submitting again';
     retry.hidden = false;
     retry.focus();
@@ -78,6 +98,7 @@ async function openAuth(listing) {
   pendingListing = listing;
   retry.hidden = true;
   title.textContent = listing ? 'Verify your email to submit' : 'Stylist login';
+  authDescription.textContent = listing ? 'Your draft is saved on this device. Verify your email to submit it for review.' : 'Sign in to check your submission. Local drafts stay in the browser where you saved them.';
   if (!dialog.open) dialog.showModal();
   if (!listing || !client) return;
   const {data} = await client.auth.getSession();
@@ -115,7 +136,8 @@ try {
     const userId = session?.user.id;
     if (!userId) {
       ++statusRequest;
-      listingStatus.textContent = 'Log in to check your listing status or make edits.';
+      clearReviewDetails();
+      listingStatus.textContent = 'Log in to view your submission status and reviewer feedback.';
     } else if (userId !== statusUser) {
       listingStatus.textContent = 'Checking submission status…';
       setTimeout(() => { if (statusUser === userId) void refreshListingStatus(); }, 0);
@@ -131,6 +153,13 @@ try {
     send.textContent = 'Send code';
   });
 
+  document.querySelector('#change-code-email').addEventListener('click', () => {
+    email.dispatchEvent(new Event('input'));
+    feedback.textContent = 'Enter the email address where you’d like to receive the code.';
+    email.focus();
+    email.select();
+  });
+
   send.addEventListener('click', async () => {
     if (!email.reportValidity()) return;
     const address = email.value.trim();
@@ -141,6 +170,7 @@ try {
       const {error} = await client.auth.signInWithOtp({email: address, options:{shouldCreateUser:Boolean(pendingListing)}});
       if (error) throw error;
       requestedEmail = address;
+      destination.textContent = 'Code sent to ' + address;
       step.hidden = false;
       code.disabled = false;
       send.textContent = 'Resend code';
@@ -165,7 +195,7 @@ try {
       code.value = '';
       if (dialog.open) finishSubmission();
     } catch (error) {
-      feedback.textContent = error.message || 'Unable to verify the code. Try again.';
+      feedback.textContent = error.code === 'otp_expired' ? 'This code is invalid or expired. Check the code or request a new one.' : 'We couldn’t verify this code. Check the code or request a new one.';
     } finally {
       button.disabled = false;
     }
