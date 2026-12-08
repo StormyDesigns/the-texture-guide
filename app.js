@@ -1,0 +1,426 @@
+const stylists = [
+  {id:'nia',name:'Nia Brooks',phone:'(323) 555-0142',area:'West Adams',service:'Curly cuts',otherServices:['Wash n go'],terms:'natural curls trim shape haircut',hair:['Natural hair'],price:'From $120',photos:['coils','side','back','wash'],prep:'New clients start with a consultation.',point:[34.032,-118.350]},
+  {id:'jade',name:'Jade Ellis',area:'Inglewood',service:'Loc retwists',otherServices:['Braids'],terms:'locs maintenance loc retwist braiding box braids cornrows',hair:['Natural hair'],price:'From $95',photos:['locs','braids'],prep:'Arrive with your hair loose. Ask about wash options before booking.',point:[33.961,-118.354]},
+  {id:'avery',name:'Avery Reed',area:'Mid-City',service:'Trims',otherServices:['Blow-out'],terms:'trim haircut shape blowout blow dry blow-dry',hair:['Relaxed hair','Permed hair','Color-treated or bleached hair'],price:'Ask for pricing',photos:[],prep:'Share your treatment history when requesting a consultation.',point:[34.049,-118.326]},
+  {id:'imani',name:'Imani Carter',area:'West Adams',service:'Wig installs',terms:'wig lace front glueless installation',hair:['Natural hair','Relaxed hair'],price:'Ask for pricing',photos:[],prep:'Ask which wig types the stylist installs and whether braid-down is included.',point:[34.027,-118.332]},
+  {id:'riley',name:'Riley Morgan',area:'Mid-City',service:'Extensions',terms:'hair extensions extension install tape ins',hair:['Natural hair','Color-treated or bleached hair'],price:'Ask for pricing',photos:[],prep:'Confirm the extension method and whether hair is included.',point:[34.053,-118.313]},
+  {id:'taylor',name:'Taylor James',area:'Inglewood',service:'Weave installs',terms:'weave sew-in sew in install bundles leave out',hair:['Natural hair','Relaxed hair'],price:'Ask for pricing',photos:[],prep:'Confirm bundle requirements and whether wash and braid-down are included.',point:[33.970,-118.345]}
+];
+const $ = selector => document.querySelector(selector);
+const browse = $('#browse'), page = $('#page'), query = $('#query');
+const groups = {service:'Service',area:'Area or neighborhood',hair:'Hair treatment'};
+const services = s => [s.service, ...(s.otherServices || [])];
+const regions = {
+  'The Valley':['North Hollywood','Studio City','Sherman Oaks','Van Nuys','Encino','Woodland Hills'],
+  'West Los Angeles':['West LA','Sawtelle','Westwood','Palms','Mar Vista','Venice','Santa Monica','Culver City'],
+  'East LA':['East Los Angeles','Boyle Heights','El Sereno'],
+  'Central LA':['Mid-City','Koreatown','Hollywood','Fairfax'],
+  'South LA':['West Adams','Leimert Park','Crenshaw','South Los Angeles'],
+  'South Bay':['Inglewood','Hawthorne','Torrance','Redondo Beach'],
+  'Downtown LA':['DTLA','Arts District','Little Tokyo'],
+  'Northeast LA':['Highland Park','Eagle Rock','Glassell Park']
+};
+const regionFor = area => Object.keys(regions).find(region => regions[region].includes(area));
+const choices = {service:[...new Set(stylists.flatMap(services))],area:[...new Set([...Object.keys(regions),...Object.values(regions).flat(),...stylists.map(s=>s.area)])],hair:[...new Set(stylists.flatMap(s=>s.hair))]};
+const read = key => {try{return JSON.parse(localStorage.getItem(key)) || []}catch{return []}};
+const write = (key,value) => {try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
+let saved = read('hair-guide-saved'), filters = {}, bounds, selected, map, layer, scroll = 0, listScroll = 0, toastTimer;
+const wide = matchMedia('(min-width: 781px)');
+let mobileView = 'list';
+let view = wide.matches ? 'split' : mobileView;
+const norm = value => value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function matches(s){
+  const haystack = norm([s.name,s.area,regionFor(s.area),...services(s),s.terms,...s.hair].join(' '));
+  return norm(query.value).split(' ').every(word=>haystack.includes(word)) &&
+    Object.entries(filters).every(([key,value])=>!value || (key==='hair'?s.hair.includes(value):key==='service'?services(s).includes(value):s.area===value||regionFor(s.area)===value)) &&
+    (!bounds || bounds.contains(s.point));
+}
+const bookmarkIcon = '<svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg>';
+function bookmarkLabel(s){
+  return (saved.includes(s.id) ? 'Remove bookmark for ' : 'Bookmark ') + s.name;
+}
+function bookmark(s){
+  return '<button class="bookmark" data-save="'+s.id+'" aria-label="'+bookmarkLabel(s)+'" aria-pressed="'+saved.includes(s.id)+'">'+bookmarkIcon+'</button>';
+}
+$('#quick-services').innerHTML = quickServices.map(([label, service]) =>
+  '<button type="button" data-quick="'+service+'" aria-pressed="false">'+
+  '<span>'+label+'</span></button>'
+).join('');
+const photoCatalog = {
+  coils: {src:'nia-coils.webp', service:'Curly cuts', caption:'Rounded coil cut · Front view'},
+  side: {src:'nia-side.webp', service:'Curly cuts', caption:'Coil shaping · Side view'},
+  back: {src:'nia-back.webp', service:'Curly cuts', caption:'Coil shaping · Back view'},
+  locs: {src:'locs.jpg', service:'Loc retwists', caption:'Loc retwist'},
+  braids: {src:'service-1.webp', service:'Braids', caption:'Braids · Style reference'},
+  wash: {src:'service-2.webp', service:'Wash n go', caption:'Wash n go · Style reference'}
+};
+const profileDemo = new URLSearchParams(location.search).get('profile-demo') === '1';
+if (profileDemo) {
+  document.documentElement.classList.add('embedded-preview');
+  const sample = stylists.find(stylist => stylist.id === 'nia');
+  sample.prep = 'New clients start with a short consultation. Tell me how you usually style your hair and what you’d like to change.';
+  const portraits = [
+    ['launch-assets/curly-portrait.webp', 'Natural curls portrait'],
+    ['launch-assets/natural.jpg', 'Natural hair outdoors'],
+    ['launch-assets/coils.jpg', 'Natural hair close-up']
+  ];
+  photoCatalog.locs = {src:'launch-assets/braids.jpg', caption:'Illustrative braided style'};
+  photoCatalog.braids = photoCatalog.locs;
+  sample.photos = portraits.map(([src, caption], index) => {
+    const id = 'profile-demo-' + index;
+    photoCatalog[id] = {src, caption};
+    return id;
+  });
+}
+
+function portfolioPhotos(stylist){
+  const words = ' '+norm(query.value)+' ';
+  const service = filters.service || quickServices.find(pair =>
+    pair.some(term => words.includes(' '+norm(term)+' '))
+  )?.[1];
+  const photos = stylist.photos.map(id=>photoCatalog[id]);
+  return photos.sort((a,b)=>Number(b.service===service)-Number(a.service===service));
+}
+function cardPortfolio(stylist, preview){
+  const {name} = stylist;
+  const photos = portfolioPhotos(stylist);
+  if (!photos.length) return '';
+  if (preview) {
+    const photo = photos[0];
+    return '<div class="card-portfolio"><img src="'+photo.src+'" alt="'+photo.caption+'"></div>';
+  }
+  const slides = photos.map((photo,index) =>
+    '<figure><img src="'+photo.src+'" loading="lazy" draggable="false" alt="'+photo.caption+'"><button class="card-enlarge" data-stylist="'+stylist.id+'" data-open-photo="'+index+'" aria-label="Enlarge photo: '+photo.caption+'"></button></figure>'
+  ).join('');
+  const controls = photos.length > 1
+    ? '<button class="card-photo-control previous" type="button" data-gallery-step="-1" aria-label="Previous photo" disabled>‹</button>'+
+      '<button class="card-photo-control next" type="button" data-gallery-step="1" aria-label="Next photo">›</button>'+
+      '<div class="card-photo-dots" role="group" aria-label="Choose portfolio photo">'+photos.map((_, index) =>
+        '<button type="button" data-gallery-index="'+index+'" aria-label="Photo '+(index+1)+' of '+photos.length+'" aria-pressed="'+(index===0)+'"></button>'
+      ).join('')+'</div>'
+    : '';
+  return '<div class="card-portfolio" role="group" aria-label="'+name+' portfolio"><div class="card-photo-track">'+slides+'</div>'+controls+'</div>';
+}
+function updateCardGallery(track){
+  const gallery = track.parentElement;
+  const index = Math.round(track.scrollLeft / track.clientWidth);
+  gallery.querySelectorAll('[data-gallery-index]').forEach(dot =>
+    dot.setAttribute('aria-pressed', Number(dot.dataset.galleryIndex) === index)
+  );
+  const previous = gallery.querySelector('.previous');
+  const next = gallery.querySelector('.next');
+  if (previous && next) {
+    previous.disabled = index === 0;
+    next.disabled = index >= track.children.length - 1;
+  }
+}
+function card(s,preview=false){
+  return '<article class="card'+(selected===s.id?' selected':'')+'" data-card="'+s.id+'">'+
+    cardPortfolio(s,preview)+
+    '<div><h3><a href="#stylist/'+s.id+'">'+s.name+'</a></h3><p>'+s.area+'</p><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+service+'</span>').join('')+'</div><div class="bar">'+
+    bookmark(s)+
+    (preview?'<a href="#stylist/'+s.id+'">View profile</a>':'')+'</div></div></article>';
+}
+function empty(){
+  return '<div class="empty"><h2>Know a stylist we should add?</h2><p>No listings match your search yet.</p><button class="primary" data-recommend>Recommend a stylist</button> <button data-clear>'+(bounds&&view!=='list'?'Search a wider area':'Clear filters')+'</button></div>';
+}
+// Bounds returned by the USGS Topo export, converted from Web Mercator.
+const laMapBounds = [[33.81,-118.67176963711744],[34.31,-118.06823036288249]];
+function addStreetMap(target) {
+  L.imageOverlay('la-map-detail.webp',laMapBounds,{attribution:'USGS The National Map'}).addTo(target);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    detectRetina:true,
+    maxZoom:19,
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+  }).addTo(target);
+}
+function initMap(){
+  if(map || view==='list')return;
+  if(!window.L){$('#map-error').hidden=false;return}
+  map=L.map('map',{minZoom:11,maxZoom:14,maxBounds:laMapBounds,maxBoundsViscosity:1})
+    .setView([34.032,-118.348],12);
+  addStreetMap(map);
+  layer=L.layerGroup().addTo(map);
+  map.on('dragend zoomend',()=>{$('#area').hidden=false});
+}
+function renderBrowse(){
+  $('#layout').className=view;
+  document.querySelectorAll('[data-quick]').forEach(button =>
+    button.setAttribute('aria-pressed', button.dataset.quick === filters.service)
+  );
+  initMap();
+  const results=stylists.filter(matches);
+  if(!results.some(s=>s.id===selected))selected=null;
+  $('#count').textContent=results.length+(results.length===1?' stylist':' stylists');
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+  $('#chips').innerHTML=Object.entries(filters).filter(([,v])=>v).map(([k,v])=>'<button class="chip" data-chip="'+k+'">'+v+' ×</button>').join('')+(bounds?'<button class="chip" data-chip="bounds">Map area ×</button>':'');
+  $('#results').innerHTML=results.length?results.map(s=>card(s)).join(''):empty();
+  if(map&&view!=='list'){
+    map.invalidateSize({pan:false});
+    layer.clearLayers();
+    results.forEach((s,i)=>{
+      const marker=L.marker(s.point,{icon:L.divIcon({className:'stylist-marker',iconSize:[32,32],html:'<span class="pin '+(s.id===selected?'active':'')+'" style="display:grid;place-items:center">'+(i+1)+'</span>'}),title:s.name,alt:s.name}).addTo(layer);
+      marker.on('click',()=>selectPin(s.id));
+    });
+    $('#map-preview').innerHTML=selected?card(results.find(s=>s.id===selected),true):'';
+  }
+}
+function selectPin(id){
+  selected=id;
+  renderBrowse();
+  if(view==='split')$('#results [data-card="'+id+'"]')?.scrollIntoView({block:'nearest'});
+}
+const serviceDetails = {
+  Braids:['Protective braid styles tailored to your preferred look.', 'Parting, braiding, and finishing.', 'Confirm whether to bring braiding hair.'],
+  'Curly cuts': ['Shape and trim tailored to how your coils sit and shrink.', 'Wash, detangling, and a shaping cut.', 'New clients start with a consultation.'],
+  'Wash n go': ['Wash-and-style appointment that defines your natural curl pattern.', 'Cleanse, condition, curl definition, and drying.', 'Ask about adding a trim.'],
+  'Loc retwists': ['Maintenance for existing locs, focusing on new growth at the roots.', 'Part cleanup and root retwist.', 'Arrive with your locs loose. Confirm wash options before your visit.'],
+  'Trims': ['Remove worn ends while preserving your overall length and shape.', 'Ends assessment and trim.', 'Share your chemical treatment history before the appointment.'],
+  'Blow-out': ['A blow-dry that stretches and shapes your hair for a soft finish.', 'Wash, detangling, and blow-dry styling.', 'Ask about adding a trim or a flat-iron finish.'],
+  'Wig installs': ['Fit and secure a wig with a finish suited to the unit.', 'Wig fitting, placement, and basic styling.', 'Confirm which wig types are supported and whether braid-down is included.'],
+  'Extensions': ['Add length or fullness using an extension method discussed at consultation.', 'Method consultation, installation, and blending.', 'Confirm the method and whether to bring your own hair.'],
+  'Weave installs': ['A sew-in that attaches wefts to a braided base.', 'Braid-down, weft installation, and basic blending.', 'Confirm bundle requirements and whether to arrive washed and detangled.']
+};
+const serviceAddOns = {
+  Braids:'Wash and blow-out or braid takedown.',
+  'Curly cuts':'Deep conditioning or a scalp treatment.',
+  'Wash n go':'Trim or deep conditioning.',
+  'Loc retwists':'Wash, deep cleanse, or loc styling.',
+  'Trims':'Deep conditioning or a blow-out.',
+  'Blow-out':'Trim or flat-iron finish.',
+  'Wig installs':'Braid-down or lace customization.',
+  'Extensions':'Custom blending cut or extension removal.',
+  'Weave installs':'Shampoo and prep or a blending trim.'
+};
+const serviceVariants = {
+  Braids:['Box braids','Cornrows'],
+  'Curly cuts':['Coil shaping','Maintenance trim'],
+  'Wash n go':['Curl definition','Wash and set'],
+  'Loc retwists':['Root retwist','Part cleanup and retwist'],
+  'Trims':['Ends trim','Shape refresh'],
+  'Blow-out':['Stretch blow-out','Finished blow-out'],
+  'Wig installs':['Lace-front install','Glueless wig fitting'],
+  'Extensions':['Tape-in install','Extension blending'],
+  'Weave installs':['Traditional sew-in','Leave-out sew-in']
+};
+const businessNotes = {
+  nia:'I shape curls and coils around how you wear your hair day to day.',
+  jade:'I focus on gentle loc maintenance and keeping your parts tidy.',
+  avery:'Tell me about past color or chemical treatments so we can plan your service together.',
+  imani:'Bring your unit so we can talk through the fit and the look you want.',
+  riley:'We’ll talk through your routine and preferred length before choosing an extension method.',
+  taylor:'I’ll help you plan your bundles and leave-out before your install.'
+};
+function serviceMenu(stylist){
+  return services(stylist).map((name, index) => {
+    const [description, included, prep] = serviceDetails[name];
+    return '<details class="service-detail" name="profile-services"'+(profileDemo && index===0?' open':'')+'><summary>'+name+'</summary>'+
+      '<ul class="service-variants">'+serviceVariants[name].map(variant=>'<li>'+variant+'</li>').join('')+'</ul>'+
+      '<p>'+description+'</p><dl><dt>What’s included</dt><dd>'+included+'</dd>'+
+      '<dt>Good to know</dt><dd>'+prep+'</dd><dt>Add-ons</dt><dd>'+serviceAddOns[name]+'</dd></dl></details>';
+  }).join('');
+}
+function profileLinks(stylist){
+  const slug = stylist.name.toLowerCase().replace(/[^a-z]/g,'');
+  const links = [['Website',slug+'.example'],['Instagram','@'+slug],['TikTok','@'+slug]]
+    .map(([label,value])=>'<a href="#link/'+stylist.id+'/'+label.toLowerCase()+'"><span>'+label+'</span><span>'+value+'</span></a>');
+  if(profileDemo) links.unshift('<div class="preview-contact-row"><span>Booking</span><span>Consultations by appointment</span></div>');
+  if(stylist.phone) links.push('<a href="tel:'+stylist.phone.replace(/[^+0-9]/g,'')+'"><span>Phone</span><span>'+stylist.phone+'</span></a>');
+  return '<h2>Contact</h2><div class="contact-rows">'+links.join('')+'</div>';
+}
+function profileLocation(stylist){
+  const [lat, lng] = stylist.point;
+  const mapImage = stylist.area.toLowerCase().replaceAll(' ', '-');
+  return '<section><h2>Location</h2><p>'+stylist.area+' · Approximate neighborhood</p>'+(profileDemo?'<p>Private studio in '+stylist.area+'. Exact address shared after booking.</p>':'')+
+    '<div class="profile-map-preview"><img class="area-map" src="neighborhood-maps/'+mapImage+'.webp" width="1440" height="720" loading="lazy" alt="Street map of '+stylist.area+'">'+
+    '<span class="neighborhood-marker" aria-hidden="true"></span><small class="map-source">USGS The National Map</small></div>'+
+    '<a href="https://www.openstreetmap.org/#map=14/'+lat+'/'+lng+'" target="_blank" rel="noopener noreferrer">Open neighborhood map</a></section>';
+}
+async function shareProfile(stylist){
+  const url = new URL('#stylist/'+stylist.id, window.location.href).href;
+  if(navigator.share){
+    try{await navigator.share({title:stylist.name+' · The Texture Guide',url});return}
+    catch(error){if(error.name==='AbortError')return}
+  }
+  try{await navigator.clipboard.writeText(url);toast('Profile link copied')}
+  catch{window.prompt('Copy this profile link',url)}
+}
+const profileTabs = [['overview','Work'],['services','Services'],['location','Location'],['business','About'],['contact','Contact']];
+function markProfileSection(name){
+  page.querySelectorAll('[data-profile-tab]').forEach(button => {
+    if(button.dataset.profileTab===name)button.setAttribute('aria-current','location');
+    else button.removeAttribute('aria-current');
+  });
+}
+function scrollToProfileSection(name){
+  const section = $('#panel-'+name);
+  if(!section)return;
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  if (profileDemo && window.parent !== window) {
+    const tabsHeight = $('.profile-nav').offsetHeight;
+    const destination = section.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({top: Math.max(0, destination - (name === 'overview' ? 0 : tabsHeight + 6)), behavior});
+  } else {
+    section.focus({preventScroll:true});
+    section.scrollIntoView({block:'start',behavior});
+  }
+  markProfileSection(name);
+}
+function syncProfileNavigation(){
+  const navigation = $('.profile-tabs');
+  if(!navigation)return;
+  const edge = navigation.getBoundingClientRect().bottom + 18;
+  let active = 'overview';
+  for(const [name] of profileTabs){
+    if($('#panel-'+name).getBoundingClientRect().top<=edge)active=name;
+  }
+  if(window.scrollY>0 && window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2)active=profileTabs[profileTabs.length-1][0];
+  markProfileSection(active);
+}
+window.addEventListener('scroll',syncProfileNavigation,{passive:true});
+function profile(s){
+  const photos = portfolioPhotos(s);
+  const gallery = photos.length
+    ? '<div class="profile-mosaic'+(photos.length===1?' solo':'')+'" role="group" aria-label="Portfolio previews">'+photos.slice(0,3).map((photo,index)=>
+        '<button data-stylist="'+s.id+'" data-open-photo="'+index+'" aria-label="Enlarge '+photo.caption+'"><img src="'+photo.src+'" alt="'+photo.caption+'"></button>'
+      ).join('')+'<button class="mosaic-all" data-gallery="'+s.id+'">View all '+photos.length+' photos</button></div>'
+    : '';
+  const panels = {
+    services:'<h2>Services</h2><p class="visit-note">'+s.prep+'</p>'+serviceMenu(s),
+    location:profileLocation(s),
+    business:'<h2>About the stylist</h2><p>'+(profileDemo ? 'I’m Nia, a West Adams stylist specializing in cuts for curls and coils. I shape hair around how you wear it day to day, whether that’s a wash n go or a stretched style. I’ll walk you through the products and techniques we use so you can recreate the look at home.' : businessNotes[s.id])+'</p>',
+    contact:profileLinks(s)
+  };
+  page.innerHTML='<article class="profile"><div id="panel-overview" tabindex="-1">'+gallery+'</div><div class="profile-toolbar">'+
+    '<a class="profile-back" href="#browse" aria-label="All stylists"><span aria-hidden="true"></span></a><h1>'+s.name+'</h1>'+
+    '<div class="profile-actions">'+bookmark(s)+'<button class="profile-share" type="button" data-share="'+s.id+'" aria-label="Share profile"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v10h14V10h-2"/></svg></button></div></div>'+
+    '<div class="profile-heading"><div class="profile-facts">'+s.area+'</div><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+(quickServices.find(([,value])=>value===service)?.[0]||service)+'</span>').join('')+'</div></div>'+
+    '<div class="profile-nav"><div class="profile-tabs" role="navigation" aria-label="Profile sections">'+profileTabs.map(([key,label])=>
+      '<button type="button" id="tab-'+key+'" data-profile-tab="'+key+'" aria-controls="panel-'+key+'">'+label+'</button>'
+    ).join('')+'</div></div>'+profileTabs.slice(1).map(([key])=>
+      '<div class="profile-panel" id="panel-'+key+'" tabindex="-1">'+panels[key]+'</div>'
+    ).join('')+'</article>';
+  markProfileSection('overview');
+
+}
+let activeRoute='';
+function route(){
+  const hash=location.hash.slice(1)||'browse';
+  if(activeRoute==='browse'&&hash!=='browse'){scroll=window.scrollY;listScroll=$('#results').scrollTop}
+  activeRoute=hash;
+  browse.hidden=hash!=='browse';page.hidden=!browse.hidden;
+  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+(hash.startsWith('stylist/')||hash.startsWith('booking/')||hash.startsWith('link/')?'browse':hash)?'page':'false'));
+  const s=stylists.find(s=>s.id===hash.split('/')[1]);
+  if(hash==='browse'){renderBrowse();requestAnimationFrame(()=>{$('#results').scrollTop=listScroll;window.scrollTo(0,scroll)});return}
+  if(hash.startsWith('stylist/')&&s){profile(s)}
+  else if(hash.startsWith('link/')&&s){
+    const labels={contact:'Contact info',website:'Website',instagram:'Instagram',tiktok:'TikTok'};
+    const label=labels[hash.split('/')[2]] || 'Profile link';
+    page.innerHTML='<div class="profile"><a href="#stylist/'+s.id+'">Back to profile</a><h1>'+label+'</h1><p>'+s.name+' is a sample stylist. A live listing will show their verified public contact details or link.</p></div>';
+  }
+  else if(hash.startsWith('booking/')&&s)page.innerHTML='<div class="profile"><a href="#stylist/'+s.id+'">Back to profile</a><h1>Booking handoff</h1><p>'+s.name+' is a sample listing. A verified booking or consultation link will open here for a live listing.</p></div>';
+  else if(hash==='saved'){const items=stylists.filter(s=>saved.includes(s.id));page.innerHTML='<div class="profile"><h1>Saved stylists</h1><p>Saved in this browser.</p>'+(items.length?items.map(s=>card(s)).join(''):'<p>Save stylists you’d like to come back to.</p><a class="primary" href="#browse">Browse stylists</a>')+'</div>'}
+  else page.innerHTML='<div class="profile"><h1>About the guide</h1><p>A Los Angeles directory for finding stylists who work with natural and chemically treated hair.</p><p>This preview uses fictional profiles and approximate locations.</p><button class="primary" data-recommend>Recommend a stylist</button></div>';
+  window.scrollTo(0,0);
+}
+function toast(message,link=false){
+  clearTimeout(toastTimer);
+  $('#toast').innerHTML=message+(link?' <a href="#saved">View saved</a>':'');
+  toastTimer=setTimeout(()=>$('#toast').textContent='',4500);
+}
+function save(id){
+  const exists=saved.includes(id);
+  saved=exists?saved.filter(item=>item!==id):[...saved,id];
+  const persisted=write('hair-guide-saved',saved);
+  if(activeRoute==='saved')route();
+  else document.querySelectorAll('[data-save="'+id+'"]').forEach(b=>{b.setAttribute('aria-label',bookmarkLabel(stylists.find(s=>s.id===id)));b.setAttribute('aria-pressed',!exists)});
+  toast(persisted?(exists?'Stylist removed':'Stylist saved'):'Bookmark updated for this session',!exists);
+}
+$('#filters').onclick=()=>{
+  $('#fields').innerHTML=Object.entries(groups).map(([key,label])=>'<label>'+label+'<select name="'+key+'"><option value="">Any</option>'+choices[key].map(v=>'<option '+(filters[key]===v?'selected ':'')+'>'+v+'</option>').join('')+'</select></label>').join('');
+  $('#filter-dialog').showModal();
+};
+$('#filter-form').onreset=e=>{e.preventDefault();e.currentTarget.querySelectorAll('select').forEach(select=>select.value='')};
+$('#filter-form').onsubmit=e=>{e.preventDefault();filters=Object.fromEntries(new FormData(e.currentTarget));$('#filter-dialog').close();renderBrowse()};
+$('#recommend-form').onsubmit=e=>{
+  e.preventDefault();
+  const item=Object.fromEntries(new FormData(e.currentTarget));
+  if(!['https:','http:'].includes(new URL(item.link).protocol)){toast('Enter a public web link');return}
+  if(!write('hair-guide-recommendations',[...read('hair-guide-recommendations'),item])){toast('This browser could not save the recommendation');return}
+  e.currentTarget.reset();$('#recommend-dialog').close();toast('Recommendation saved in this browser. Thank you!');
+};
+query.oninput=renderBrowse;
+$('#stylist-search').onsubmit = event => {
+  event.preventDefault();
+  renderBrowse();
+  $('#count').focus();
+};
+$('#area').onclick=()=>{bounds=map.getBounds();$('#area').hidden=true;renderBrowse()};
+wide.onchange=()=>{view=wide.matches?'split':mobileView;if(!browse.hidden)renderBrowse()};
+document.addEventListener('scroll', event => {
+  if (event.target.classList?.contains('card-photo-track')) updateCardGallery(event.target);
+}, {capture:true, passive:true});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.profileTab){scrollToProfileSection(d.profileTab);return}
+  if(d.share){shareProfile(stylists.find(stylist=>stylist.id===d.share));return}
+  if (d.galleryIndex !== undefined || d.galleryStep) {
+    const track = b.closest('.card-portfolio').querySelector('.card-photo-track');
+    const current = Math.round(track.scrollLeft / track.clientWidth);
+    const index = d.galleryStep ? current + Number(d.galleryStep) : Number(d.galleryIndex);
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    track.scrollTo({left:index * track.clientWidth, behavior});
+    return;
+  }
+
+  if(d.quick){
+    if(filters.service===d.quick)delete filters.service;
+    else filters.service=d.quick;
+    renderBrowse();
+  }
+  if(d.view&&!wide.matches){mobileView=d.view;view=mobileView;renderBrowse()}
+  if(d.chip){if(d.chip==='bounds')bounds=null;else delete filters[d.chip];renderBrowse()}
+  if('clear' in d){if(bounds&&view!=='list')bounds=null;else{filters={};bounds=null;query.value=''}renderBrowse()}
+  if('close' in d)b.closest('dialog').close();
+  if('recommend' in d){const f=$('#recommend-form');f.elements.service.value=filters.service||'';f.elements.neighborhood.value=filters.area||'';$('#recommend-dialog').showModal()}
+  if(d.save)save(d.save);
+  if(d.gallery){
+    const stylist=stylists.find(item=>item.id===d.gallery);
+    const gallery=$('#gallery-dialog');
+    gallery.querySelector('h2').textContent=stylist.name+'’s photos';
+    gallery.querySelector('.gallery-grid').innerHTML=portfolioPhotos(stylist).map((photo,index)=>
+      '<button data-stylist="'+stylist.id+'" data-open-photo="'+index+'" aria-label="Enlarge photo: '+photo.caption+'"><img loading="lazy" src="'+photo.src+'" alt=""></button>'
+    ).join('');
+    gallery.showModal();
+    gallery.scrollTop=0;
+  }
+  if(d.openPhoto!==undefined){
+    const stylist=stylists.find(item=>item.id===d.stylist);
+    const photos=portfolioPhotos(stylist);
+    const index=Number(d.openPhoto);
+    const dialog=$('#photo-dialog');
+    const track=dialog.querySelector('.viewer-track');
+    track.innerHTML=photos.map(photo=>'<figure><img src="'+photo.src+'" alt="'+photo.caption+'"><figcaption>'+photo.caption+'</figcaption></figure>').join('');
+    dialog.showModal();
+    track.scrollLeft=index*track.clientWidth;
+    updateViewer();
+
+  }
+});
+const viewerTrack=$('.viewer-track');
+function updateViewer(){
+  if(!viewerTrack.clientWidth)return;
+  const index=Math.round(viewerTrack.scrollLeft/viewerTrack.clientWidth);
+  const count=viewerTrack.children.length;
+  $('.viewer-controls span').textContent=(index+1)+' / '+count;
+  $('[data-photo-step="-1"]').disabled=index<=0;
+  $('[data-photo-step="1"]').disabled=index>=count-1;
+}
+viewerTrack.addEventListener('scroll',updateViewer,{passive:true});
+$('.viewer-controls').addEventListener('click',event=>{
+  const step=event.target.closest('[data-photo-step]');
+  if(step)viewerTrack.scrollBy({left:Number(step.dataset.photoStep)*viewerTrack.clientWidth});
+});
+window.addEventListener('hashchange',route);
+route();

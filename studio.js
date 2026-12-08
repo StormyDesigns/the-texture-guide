@@ -1,0 +1,321 @@
+const form = document.querySelector('#listing');
+const services = document.querySelector('#services');
+const photos = document.querySelector('#photos');
+const feedback = document.querySelector('#feedback');
+const preview = document.querySelector('#preview');
+const key = 'la-hair-guide-stylist-draft';
+const fields = ['name', 'locationType', 'area', 'address', 'bio', 'booking', 'website', 'instagram', 'tiktok', 'phone'];
+let listing = {services: [], photos: [], status: 'Draft'};
+
+try {
+  listing = JSON.parse(localStorage.getItem(key)) || listing;
+} catch {
+  feedback.textContent = 'Your saved draft could not be loaded.';
+}
+
+const normalizeServiceName = name => /^coily cuts$/i.test(name.trim()) ? 'Curly cuts' : name;
+listing.serviceTags = [...new Set((listing.serviceTags || []).map(normalizeServiceName))];
+for (const service of listing.services) service.name = normalizeServiceName(service.name);
+const serviceTags = document.querySelector('#studio-service-tags');
+serviceTags.innerHTML = quickServices.map(([label,value]) =>
+  `<button type="button" data-category="${escape(value)}" aria-pressed="${listing.serviceTags.includes(value)}">${escape(label)}</button>`
+).join('');
+serviceTags.addEventListener('click', event => {
+  const button = event.target.closest('[data-category]');
+  if (!button) return;
+  const category = button.dataset.category;
+  const selected = listing.serviceTags.includes(category);
+  listing.serviceTags = selected
+    ? listing.serviceTags.filter(value => value !== category)
+    : [...listing.serviceTags, category];
+  button.setAttribute('aria-pressed', String(!selected));
+  refresh();
+});
+
+function escape(value = '') {
+  return String(value).replace(/[&<>"']/g, character =>
+    ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[character]);
+}
+
+function link(value) {
+  try {
+    const raw = (value || '').trim();
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : 'https://' + raw);
+    if (!url.hostname.includes('.')) return '';
+    return ['https:', 'http:'].includes(url.protocol) ? escape(url.href) : '';
+  } catch {
+    return '';
+  }
+}
+
+for (const field of fields) form.elements[field].value = listing[field] || '';
+
+function renderServices() {
+  services.innerHTML = listing.services.map((service, index) => `
+    <fieldset data-service="${index}">
+      <legend>${escape(service.saved ? service.name : 'Service ' + (index + 1))}</legend>
+      ${service.saved ? `<button type="button" data-edit-service="${index}">Edit service</button>` : `
+      <label>Service name *<input data-field="name" maxlength="100" value="${escape(service.name)}"></label>
+      <label>What’s included<textarea data-field="description" rows="2" maxlength="500">${escape(service.description)}</textarea></label>
+      <label>Add-ons<textarea data-field="extras" rows="2" maxlength="300">${escape(service.extras)}</textarea></label>
+      <button type="button" class="primary" data-save-service="${index}">Save service</button>`}
+      <button type="button" data-remove-service="${index}">Remove service</button>
+    </fieldset>`).join('');
+}
+
+function renderPhotos() {
+  photos.innerHTML = listing.photos.map((photo, index) => `
+    <div class="photo-row">
+      <img src="${escape(photo.src)}" alt="Portfolio photo ${index + 1}">
+      <div>
+        <label>Service for photo ${index + 1}
+          <select data-photo-service="${index}">
+            <option value="">Select a service</option>
+            ${listing.services.filter(service => service.name.trim()).map(service =>
+              `<option value="${escape(service.id)}" ${photo.service === service.id ? 'selected' : ''}>${escape(service.name)}</option>`).join('')}
+          </select>
+        </label>
+        <div class="photo-controls">
+          <button type="button" data-cover="${index}" aria-pressed="${photo.cover}">${photo.cover ? 'Cover photo' : 'Set as cover'}</button>
+          <button type="button" data-remove-photo="${index}">Remove photo</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+let activePreviewTab = 'Work';
+let activePreviewPhoto = 0;
+
+function renderPreview() {
+  document.querySelector('#status').textContent = listing.status;
+  const orderedPhotos = [...listing.photos].sort((a,b) => Number(b.cover) - Number(a.cover));
+  activePreviewPhoto = Math.min(activePreviewPhoto, Math.max(0, orderedPhotos.length - 1));
+  const photo = orderedPhotos[activePreviewPhoto];
+  const carousel = photo ? `<div class="studio-carousel" role="group" aria-label="Portfolio photos">
+    <img class="preview-photo" src="${escape(photo.src)}" alt="Portfolio photo ${activePreviewPhoto + 1}">
+    ${orderedPhotos.length > 1 ? `<button type="button" class="studio-prev" data-preview-photo="-1" aria-label="Previous photo">‹</button>
+    <button type="button" class="studio-next" data-preview-photo="1" aria-label="Next photo">›</button>
+    <span class="studio-photo-count" role="status">${activePreviewPhoto + 1} / ${orderedPhotos.length}</span>` : ''}
+  </div>` : '';
+  const contact = [['booking','Booking'], ['website','Website'], ['instagram','Instagram'], ['tiktok','TikTok'], ['phone','Phone']]
+    .filter(([field]) => listing[field]?.trim())
+    .map(([field,label]) => {
+      const value = listing[field].trim();
+      const phone = value.replace(/[^+\d]/g, '');
+      const href = field === 'phone'
+        ? (/^\+?[\d\s().-]+$/.test(value) && /^\+?\d{7,15}$/.test(phone) ? 'tel:' + phone : '')
+        : link(value);
+      const text = escape(value);
+      return `<div class="preview-contact-row"><dt>${label}</dt><dd>${href ? `<a href="${href}">${text}</a>` : text}</dd></div>`;
+    }).join('');
+  const enteredServices = listing.services.filter(service => service.name.trim() || service.description.trim() || service.extras.trim());
+  const houseCalls = listing.locationType === 'house-calls';
+  const location = houseCalls ? ['House calls only', listing.area].filter(Boolean) : [listing.area, listing.address].filter(Boolean);
+  const gallery = orderedPhotos.map(photo => {
+    const service = listing.services.find(item => item.id === photo.service);
+    return `<figure><img src="${escape(photo.src)}" alt="Portfolio photo">${service?.name ? `<figcaption>${escape(service.name)}</figcaption>` : ''}</figure>`;
+  });
+  const panels = {
+    Work: gallery.length ? `<div class="preview-thumbs">${gallery.slice(0,3).join('')}</div>
+      <details><summary>View all ${gallery.length} photos</summary><div class="preview-thumbs">${gallery.join('')}</div></details>` : '<p>Add portfolio photos to preview your work.</p>',
+    Services: enteredServices.map(service => `<details>
+      <summary>${escape(service.name || 'Untitled service')}</summary>
+      ${service.description ? `<p>${escape(service.description)}</p>` : ''}
+      ${service.extras ? `<p><strong>Add-ons</strong><br>${escape(service.extras)}</p>` : ''}
+    </details>`).join('') || '<p>Add a service to preview it here.</p>',
+    Location: location.length ? `<p>${location.map(escape).join(' · ')}</p>` : '<p>Add a neighborhood to preview your location.</p>',
+    About: listing.bio ? `<p>${escape(listing.bio)}</p>` : '<p>Add a bio to preview it here.</p>',
+    Contact: contact ? `<dl>${contact}</dl>` : '<p>Add booking or contact details to preview them here.</p>'
+  };
+  preview.innerHTML = `
+    ${carousel}
+    <h3>${escape(listing.name || 'Your listing')}</h3>
+    ${houseCalls || listing.area ? `<p>${[houseCalls ? 'House calls only' : '', listing.area].filter(Boolean).map(escape).join(' · ')}</p>` : ''}
+    <div class="service-tags">${quickServices.filter(([,value]) => listing.serviceTags.includes(value)).map(([label]) => `<span class="tag">${escape(label)}</span>`).join('')}</div>
+    <div class="profile-tabs" role="tablist" aria-label="Client profile">
+      ${Object.keys(panels).map(label => `<button type="button" role="tab" id="studio-tab-${label}" aria-controls="studio-panel-${label}" aria-selected="${label === activePreviewTab}" tabindex="${label === activePreviewTab ? 0 : -1}">${label}</button>`).join('')}
+    </div>
+    ${Object.entries(panels).map(([label,content]) => `<div role="tabpanel" id="studio-panel-${label}" aria-labelledby="studio-tab-${label}" tabindex="0" ${label === activePreviewTab ? '' : 'hidden'}><h4>${label}</h4>${content}</div>`).join('')}`;
+}
+
+function selectPreviewTab(tab) {
+  activePreviewTab = tab.textContent;
+  for (const item of preview.querySelectorAll('[role="tab"]')) {
+    const selected = item === tab;
+    item.setAttribute('aria-selected', String(selected));
+    item.tabIndex = selected ? 0 : -1;
+    document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+  }
+  tab.focus();
+}
+
+preview.addEventListener('click', event => {
+  const control = event.target.closest('[data-preview-photo]');
+  if (control) {
+    const step = Number(control.dataset.previewPhoto);
+    activePreviewPhoto = (activePreviewPhoto + step + listing.photos.length) % listing.photos.length;
+    renderPreview();
+    preview.querySelector('[data-preview-photo="' + step + '"]').focus({preventScroll:true});
+    return;
+  }
+  const tab = event.target.closest('[role="tab"]');
+  if (tab) selectPreviewTab(tab);
+});
+
+preview.addEventListener('keydown', event => {
+  if (event.target.getAttribute('role') !== 'tab') return;
+  const tabs = [...preview.querySelectorAll('[role="tab"]')];
+  const index = tabs.indexOf(event.target);
+  const targets = {ArrowRight:(index + 1) % tabs.length, ArrowLeft:(index + tabs.length - 1) % tabs.length, Home:0, End:tabs.length - 1};
+  if (!(event.key in targets)) return;
+  event.preventDefault();
+  selectPreviewTab(tabs[targets[event.key]]);
+});
+
+function syncLocationFields() {
+  const houseCalls = listing.locationType === 'house-calls';
+  document.querySelector('#studio-address').hidden = houseCalls;
+  form.elements.address.disabled = houseCalls;
+  document.querySelector('#area-label').textContent = houseCalls ? 'Service area *' : 'Neighborhood *';
+  form.elements.area.placeholder = houseCalls ? 'West Adams, Culver City, and nearby areas' : 'West Adams';
+}
+
+function refresh() {
+  listing.status = 'Draft';
+  feedback.textContent = '';
+  renderPreview();
+}
+
+form.addEventListener('input', event => {
+  const input = event.target;
+  if (fields.includes(input.name)) {
+    listing[input.name] = input.value;
+    if (input.name === 'locationType') syncLocationFields();
+  }
+  else if (input.dataset.field) {
+    listing.services[input.closest('fieldset').dataset.service][input.dataset.field] = input.value;
+    if (input.dataset.field === 'name') renderPhotos();
+  } else return;
+  refresh();
+});
+
+photos.addEventListener('change', event => {
+  const index = event.target.dataset.photoService;
+  if (index === undefined) return;
+  listing.photos[index].service = event.target.value;
+  refresh();
+});
+
+document.querySelector('#add-service').addEventListener('click', () => {
+  listing.services.push({id: crypto.randomUUID(), name:'', description:'', extras:''});
+  renderServices();
+  services.lastElementChild.querySelector('input').focus();
+  refresh();
+});
+
+form.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const {removeService, removePhoto, cover, editService, saveService} = button.dataset;
+  if (editService !== undefined) {
+    listing.services[editService].saved = false;
+    renderServices();
+    services.children[editService].querySelector('input').focus();
+    return;
+  }
+  if (saveService !== undefined) {
+    const service = listing.services[saveService];
+    const name = button.closest('fieldset').querySelector('input');
+    if (!service.name.trim()) {
+      feedback.textContent = 'Enter a service name before saving.';
+      name.focus();
+      return;
+    }
+    service.saved = true;
+    if (!save('Draft', 'Service saved in this browser.')) {
+      service.saved = false;
+      return;
+    }
+    renderServices();
+    services.children[saveService].querySelector('[data-edit-service]').focus();
+    return;
+  }
+  if (removeService !== undefined) {
+    const [removed] = listing.services.splice(Number(removeService), 1);
+    for (const photo of listing.photos) if (photo.service === removed.id) photo.service = '';
+    renderServices();
+  } else if (removePhoto !== undefined) {
+    const [removed] = listing.photos.splice(Number(removePhoto), 1);
+    if (removed.cover && listing.photos.length) listing.photos[0].cover = true;
+  } else if (cover !== undefined) {
+    activePreviewPhoto = 0;
+    listing.photos.forEach((photo, index) => { photo.cover = index === Number(cover); });
+  } else return;
+  renderPhotos();
+  refresh();
+});
+
+document.querySelector('#upload').addEventListener('change', async event => {
+  const input = event.target;
+  const [file] = input.files;
+  if (!file) return;
+  if (listing.photos.length >= 8) {
+    feedback.textContent = 'You can add up to eight portfolio photos.';
+    input.value = '';
+    return;
+  }
+  input.disabled = true;
+  try {
+    const image = await createImageBitmap(file);
+    const scale = Math.min(1, 800 / Math.max(image.width, image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    listing.photos.push({src:canvas.toDataURL('image/jpeg', .76), cover:!listing.photos.length, service:''});
+    renderPhotos();
+    refresh();
+  } catch {
+    feedback.textContent = 'That photo couldn’t be opened. Try a JPEG, PNG, or WebP image.';
+  } finally {
+    input.disabled = false;
+    input.value = '';
+  }
+});
+
+function save(status, message) {
+  try {
+    localStorage.setItem(key, JSON.stringify({...listing, status}));
+    listing.status = status;
+    renderPreview();
+    feedback.textContent = message;
+    return true;
+  } catch {
+    feedback.textContent = 'This browser couldn’t save the listing. Try removing a photo or freeing browser storage.';
+    return false;
+  }
+}
+
+document.querySelector('#save').addEventListener('click', () => {
+  save(listing.status, 'Listing saved in this browser.');
+});
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!listing.name.trim() || !listing.area.trim() || (!listing.serviceTags.length && !listing.services.some(service => service.name.trim()))) {
+    feedback.textContent = 'Add a name, neighborhood or service area, and select a category or add a service before submitting.';
+    return;
+  }
+  if (save('Draft', 'Draft saved in this browser.')) {
+    document.dispatchEvent(new CustomEvent('studio-request-verification', {detail: structuredClone(listing)}));
+  }
+});
+
+document.addEventListener('studio-verified-submission', () => {
+  save('Under review', 'Your listing was submitted for review.');
+});
+
+syncLocationFields();
+renderServices();
+renderPhotos();
+renderPreview();
