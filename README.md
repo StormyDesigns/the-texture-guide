@@ -1,2 +1,3 @@
-# the-texture-guide
-The Texture Guide website
+# The Texture Guide
+
+Static website for The Texture Guide.
