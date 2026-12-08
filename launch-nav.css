@@ -85,7 +85,15 @@ header:has(> .launch-nav) {
     .launch-menu-drawer[open], .launch-menu-panel { transition: none }
   }
   .launch-menu-close { margin: 0 0 1rem auto }
-  .launch-menu-drawer .launch-nav { flex-direction: column; align-items: stretch; gap: 0 }
+  .launch-menu-drawer .launch-nav {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
   .launch-menu-drawer .launch-nav a {
     display: flex;
     align-items: center;
