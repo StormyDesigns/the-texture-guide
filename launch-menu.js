@@ -15,6 +15,7 @@ if (nav && typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototy
   const drawer = document.createElement('dialog');
   drawer.id = 'launch-menu';
   drawer.className = 'launch-menu-drawer';
+  drawer.setAttribute('autofocus', '');
   drawer.setAttribute('aria-label', 'Site menu');
   const close = document.createElement('button');
   close.type = 'button';
@@ -30,33 +31,36 @@ if (nav && typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototy
   header.classList.add('has-launch-menu');
 
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let motion;
-  let closing = false;
+  let openFrame;
+  let closeTimer;
 
   function closeDrawer() {
-    if (!drawer.open || closing) return;
-    if (reduceMotion.matches || !panel.animate) {
+    if (!drawer.open || closeTimer) return;
+    cancelAnimationFrame(openFrame);
+    if (reduceMotion.matches || !drawer.classList.contains('is-visible')) {
       drawer.close();
       return;
     }
-    closing = true;
-    const from = getComputedStyle(panel).transform;
-    motion?.cancel();
-    motion = panel.animate([{transform: from}, {transform: 'translateX(100%)'}], {
-      duration: 200, easing: 'ease-in', fill: 'forwards'
-    });
-    motion.onfinish = () => drawer.close();
+    drawer.classList.remove('is-visible');
+    closeTimer = setTimeout(() => drawer.close(), 500);
   }
 
   toggle.addEventListener('click', () => {
     drawer.showModal();
     toggle.setAttribute('aria-expanded', 'true');
-    if (!reduceMotion.matches && panel.animate) {
-      motion = panel.animate([{transform: 'translateX(100%)'}, {transform: 'translateX(0)'}], {
-        duration: 260, easing: 'cubic-bezier(.2,.75,.25,1)'
-      });
+    if (reduceMotion.matches) {
+      drawer.classList.add('is-visible');
+      close.focus({preventScroll: true});
+      return;
     }
-    close.focus();
+    openFrame = requestAnimationFrame(() => {
+      openFrame = requestAnimationFrame(() => drawer.classList.add('is-visible'));
+    });
+  });
+  panel.addEventListener('transitionend', event => {
+    if (event.target !== panel || event.propertyName !== 'transform') return;
+    if (closeTimer) drawer.close();
+    else if (drawer.open && document.activeElement === drawer) close.focus({preventScroll: true});
   });
   close.addEventListener('click', closeDrawer);
   drawer.addEventListener('click', event => {
@@ -67,10 +71,12 @@ if (nav && typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototy
     closeDrawer();
   });
   drawer.addEventListener('close', () => {
-    motion?.cancel();
-    closing = false;
+    cancelAnimationFrame(openFrame);
+    clearTimeout(closeTimer);
+    closeTimer = undefined;
+    drawer.classList.remove('is-visible');
     toggle.setAttribute('aria-expanded', 'false');
-    if (mobile.matches) toggle.focus();
+    if (mobile.matches) toggle.focus({preventScroll: true});
   });
   mobile.addEventListener('change', () => {
     if (!mobile.matches && drawer.open) drawer.close();
