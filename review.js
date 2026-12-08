@@ -169,7 +169,7 @@ const example = {
       {name:'Curly cut',description:'Consultation, dry shaping, cleanse, and styling.',extras:'Deep conditioning treatment'},
       {name:'Wash and go',description:'Cleanse, detangle, style, and dry.'}
     ],
-    photos:[{src:'launch-assets/curly-portrait.webp'},{src:'launch-assets/natural.jpg'}]
+    photos:[{src:'/launch-assets/curly-portrait.webp'},{src:'/launch-assets/natural.jpg'}]
   }
 };
 $('#sample-card').append(submissionCard(example, true));

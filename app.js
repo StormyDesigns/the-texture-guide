@@ -47,12 +47,12 @@ $('#quick-services').innerHTML = quickServices.map(([label, service]) =>
   '<span>'+label+'</span></button>'
 ).join('');
 const photoCatalog = {
-  coils: {src:'nia-coils.webp', service:'Curly cuts', caption:'Rounded coil cut · Front view'},
-  side: {src:'nia-side.webp', service:'Curly cuts', caption:'Coil shaping · Side view'},
-  back: {src:'nia-back.webp', service:'Curly cuts', caption:'Coil shaping · Back view'},
-  locs: {src:'locs.jpg', service:'Loc retwists', caption:'Loc retwist'},
-  braids: {src:'service-1.webp', service:'Braids', caption:'Braids · Style reference'},
-  wash: {src:'service-2.webp', service:'Wash n go', caption:'Wash n go · Style reference'}
+  coils: {src:'/nia-coils.webp', service:'Curly cuts', caption:'Rounded coil cut · Front view'},
+  side: {src:'/nia-side.webp', service:'Curly cuts', caption:'Coil shaping · Side view'},
+  back: {src:'/nia-back.webp', service:'Curly cuts', caption:'Coil shaping · Back view'},
+  locs: {src:'/locs.jpg', service:'Loc retwists', caption:'Loc retwist'},
+  braids: {src:'/service-1.webp', service:'Braids', caption:'Braids · Style reference'},
+  wash: {src:'/service-2.webp', service:'Wash n go', caption:'Wash n go · Style reference'}
 };
 const profileDemo = new URLSearchParams(location.search).get('profile-demo') === '1';
 if (profileDemo) {
@@ -60,11 +60,11 @@ if (profileDemo) {
   const sample = stylists.find(stylist => stylist.id === 'nia');
   sample.prep = 'New clients start with a short consultation. Tell me how you usually style your hair and what you’d like to change.';
   const portraits = [
-    ['launch-assets/curly-portrait.webp', 'Natural curls portrait'],
-    ['launch-assets/natural.jpg', 'Natural hair outdoors'],
-    ['launch-assets/coils.jpg', 'Natural hair close-up']
+    ['/launch-assets/curly-portrait.webp', 'Natural curls portrait'],
+    ['/launch-assets/natural.jpg', 'Natural hair outdoors'],
+    ['/launch-assets/coils.jpg', 'Natural hair close-up']
   ];
-  photoCatalog.locs = {src:'launch-assets/braids.jpg', caption:'Illustrative braided style'};
+  photoCatalog.locs = {src:'/launch-assets/braids.jpg', caption:'Illustrative braided style'};
   photoCatalog.braids = photoCatalog.locs;
   sample.photos = portraits.map(([src, caption], index) => {
     const id = 'profile-demo-' + index;
@@ -127,7 +127,7 @@ function empty(){
 // Bounds returned by the USGS Topo export, converted from Web Mercator.
 const laMapBounds = [[33.81,-118.67176963711744],[34.31,-118.06823036288249]];
 function addStreetMap(target) {
-  L.imageOverlay('la-map-detail.webp',laMapBounds,{attribution:'USGS The National Map'}).addTo(target);
+  L.imageOverlay('/la-map-detail.webp',laMapBounds,{attribution:'USGS The National Map'}).addTo(target);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     detectRetina:true,
     maxZoom:19,
@@ -232,7 +232,7 @@ function profileLocation(stylist){
   const [lat, lng] = stylist.point;
   const mapImage = stylist.area.toLowerCase().replaceAll(' ', '-');
   return '<section><h2>Location</h2><p>'+stylist.area+' · Approximate neighborhood</p>'+(profileDemo?'<p>Private studio in '+stylist.area+'. Exact address shared after booking.</p>':'')+
-    '<div class="profile-map-preview"><img class="area-map" src="neighborhood-maps/'+mapImage+'.webp" width="1440" height="720" loading="lazy" alt="Street map of '+stylist.area+'">'+
+    '<div class="profile-map-preview"><img class="area-map" src="/neighborhood-maps/'+mapImage+'.webp" width="1440" height="720" loading="lazy" alt="Street map of '+stylist.area+'">'+
     '<span class="neighborhood-marker" aria-hidden="true"></span><small class="map-source">USGS The National Map</small></div>'+
     '<a href="https://www.openstreetmap.org/#map=14/'+lat+'/'+lng+'" target="_blank" rel="noopener noreferrer">Open neighborhood map</a></section>';
 }

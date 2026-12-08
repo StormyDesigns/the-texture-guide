@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Submit your business | The Texture Guide</title>
+<link rel="stylesheet" href="/style.css?v=active-nav">
+<link rel="stylesheet" href="/studio.css?v=service-tags">
+<link rel="stylesheet" href="/launch-nav.css">
+<header><a class="brand" href="/">The Texture Guide</a><nav class="launch-nav" aria-label="Main navigation"><a href="/about/">About</a><a href="/studio/" aria-current="page">Submit your business</a></nav></header>
+<main class="studio">
+  <h1>Submit your business</h1>
+  <a class="studio-preview-link" href="#preview-title">Jump to client preview</a><p>Build and preview your listing. You’ll verify your email when you submit it for review. Fields marked * are required.</p>
+  <section aria-labelledby="listing-status-title">
+    <h2 id="listing-status-title">Submission status</h2>
+    <p id="listing-status" role="status">Sign in with the email you used to submit your listing.</p>
+    <button type="button" id="listing-status-login">Sign in to check status</button>
+    <button type="button" id="listing-status-refresh" hidden>Refresh status</button>
+    <button type="button" id="listing-status-sign-out" hidden>Sign out</button>
+  </section>
+  <dialog id="studio-auth" aria-labelledby="studio-auth-title">
+    <h2 id="studio-auth-title">Verify your email to submit</h2>
+    <p>Your draft is saved in this browser. We’ll use your verified email to contact you about your listing.</p>
+    <form id="studio-sign-in">
+      <label>Email address *<input name="email" type="email" autocomplete="email" required></label>
+      <button type="button" id="send-code" class="primary">Send code</button>
+      <div id="code-step" hidden>
+        <label>Verification code *<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" disabled required></label>
+        <button type="submit" class="primary">Verify code</button>
+      </div>
+    </form>
+    <button type="button" class="primary" id="retry-submission" hidden>Submit listing</button>
+    <button type="button" id="studio-sign-out" hidden>Sign out</button>
+    <p id="auth-feedback" role="status"></p>
+    <button type="button" id="close-auth">Back to editing</button>
+  </dialog>
+  <div class="studio-grid">
+    <form id="listing">
+      <section aria-labelledby="profile-title">
+        <h2 id="profile-title">Profile</h2>
+        <label>Stylist or business name *<input name="name" required maxlength="100"></label>
+        <label>Appointment location<select name="locationType"><option value="">Studio or salon</option><option value="house-calls">House calls only</option></select></label>
+        <label><span id="area-label">Neighborhood *</span><input name="area" required maxlength="100" placeholder="West Adams"></label>
+        <label id="studio-address">Public studio address (optional)<input name="address" maxlength="180"></label>
+        <label>About your work<textarea name="bio" rows="3" maxlength="1000"></textarea></label>
+      </section>
+      <section aria-labelledby="contact-title">
+        <h2 id="contact-title">Contact & booking</h2>
+        <label>Booking link<input name="booking" type="text" inputmode="url" placeholder="https://"></label>
+        <label>Website<input name="website" type="text" inputmode="url" placeholder="https://"></label>
+        <label>Instagram link<input name="instagram" type="text" inputmode="url" placeholder="https://"></label>
+        <label>TikTok link<input name="tiktok" type="text" inputmode="url" placeholder="https://"></label>
+        <label>Public phone number<input name="phone" type="tel"></label>
+      </section>
+      <section aria-labelledby="service-title">
+        <h2 id="service-title">Services *</h2>
+        <p>Select a category or add a named service to submit. Descriptions and add-ons are optional.</p>
+        <div id="studio-service-tags" class="quick-rail" role="group" aria-label="Service categories"></div>
+        <div id="services"></div>
+        <button type="button" id="add-service">Add a service</button>
+      </section>
+      <section aria-labelledby="portfolio-title">
+        <h2 id="portfolio-title">Portfolio</h2>
+        <label>Add a photo<input type="file" id="upload" accept="image/jpeg,image/png,image/webp"></label>
+        <div id="photos"></div>
+      </section>
+      <div class="studio-actions">
+        <button type="button" id="save">Save draft</button>
+        <button class="primary" type="submit">Submit for review</button>
+      </div>
+      <p id="feedback" role="status"></p>
+    </form>
+    <aside class="studio-preview" aria-labelledby="preview-title">
+      <div class="preview-heading"><h2 id="preview-title">Client preview</h2><span id="status" class="tag">Draft</span></div>
+      <article id="preview"></article>
+    </aside>
+  </div>
+</main>
+<script src="/service-categories.js?v=curly-cuts"></script>
+<script type="module" src="/studio.js?v=listing-status"></script>
+<script type="module" src="/studio-auth.js?v=listing-status"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b730bbb526694751a66dcb865cb62ca6"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</html>
