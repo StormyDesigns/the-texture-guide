@@ -246,6 +246,12 @@ async function shareProfile(stylist){
   catch{window.prompt('Copy this profile link',url)}
 }
 const profileTabs = [['overview','Work'],['services','Services'],['location','Location'],['business','About'],['contact','Contact']];
+const embeddedLaunchPreview = window.parent !== window && document.documentElement.classList.contains('launch-preview');
+function showPreviewPanel(activePanel){
+  for(const [name] of profileTabs) $('#panel-'+name).hidden = name !== activePanel;
+  markProfileSection(activePanel);
+  window.scrollTo(0,0);
+}
 function markProfileSection(name){
   page.querySelectorAll('[data-profile-tab]').forEach(button => {
     if(button.dataset.profileTab===name)button.setAttribute('aria-current','location');
@@ -255,6 +261,10 @@ function markProfileSection(name){
 function scrollToProfileSection(name){
   const section = $('#panel-'+name);
   if(!section)return;
+  if(embeddedLaunchPreview){
+    showPreviewPanel(name);
+    return;
+  }
   const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
   if (profileDemo && window.parent !== window) {
     const tabsHeight = $('.profile-nav').offsetHeight;
@@ -268,7 +278,7 @@ function scrollToProfileSection(name){
 }
 function syncProfileNavigation(){
   const navigation = $('.profile-tabs');
-  if(!navigation)return;
+  if(!navigation || embeddedLaunchPreview)return;
   const edge = navigation.getBoundingClientRect().bottom + 18;
   let active = 'overview';
   for(const [name] of profileTabs){
@@ -300,8 +310,12 @@ function profile(s){
     ).join('')+'</div></div>'+profileTabs.slice(1).map(([key])=>
       '<div class="profile-panel" id="panel-'+key+'" tabindex="-1">'+panels[key]+'</div>'
     ).join('')+'</article>';
-  markProfileSection('overview');
-
+  if(embeddedLaunchPreview){
+    $('.profile-nav').after($('#panel-overview'));
+    showPreviewPanel('overview');
+  } else {
+    markProfileSection('overview');
+  }
 }
 let activeRoute='';
 function route(){

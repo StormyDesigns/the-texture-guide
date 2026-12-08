@@ -157,5 +157,4 @@ input::placeholder{color:#634a57;opacity:1}
 }
 .profile-map-preview.leaflet-container{height:clamp(230px,35vw,340px);z-index:0}
 .neighborhood-marker{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:1rem;height:1rem;border:2px solid white;border-radius:50%;background:#53324a;box-shadow:0 0 0 .4rem #53324a45}
-.embedded-preview .profile #panel-contact{min-height:calc(100vh - 4.5rem)}
 .embedded-preview{overscroll-behavior-y:contain}
