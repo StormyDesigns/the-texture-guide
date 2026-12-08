@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <title>Review submissions | The Texture Guide</title>
 <link rel="stylesheet" href="launch.css?v=shared-launch-nav">
-<link rel="stylesheet" href="review.css">
+<link rel="stylesheet" href="review.css?v=feedback">
 <header><a class="brand" href="./">The Texture Guide</a><button class="button" id="sign-out" hidden>Sign out</button></header>
 <main>
   <h1>Review submissions</h1>
@@ -18,10 +18,28 @@
     </div>
   </form>
   <p id="message" role="status"></p>
+  <p id="decision-email" hidden><a class="button" id="email-draft">Open email draft</a></p>
+  <details id="sample-submission">
+    <summary>View a completed example</summary>
+    <p>This fictional listing shows how a filled-out submission looks.</p>
+    <div id="sample-card"></div>
+  </details>
+  <dialog id="feedback-dialog" aria-labelledby="feedback-title">
+    <form id="feedback-form">
+      <h2 id="feedback-title">Decline with feedback</h2>
+      <p>Tell the stylist what to update before submitting again. You can review the email draft before sending it.</p>
+      <label for="feedback-note">Feedback (optional)</label>
+      <textarea id="feedback-note" rows="5" maxlength="1200" placeholder="For example, add a current booking link and photos that show the services you selected."></textarea>
+      <div class="review-actions">
+        <button class="button primary" type="submit" id="feedback-save">Save decline</button>
+        <button class="button" type="button" id="feedback-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
   <section id="queue" hidden aria-label="Stylist submissions">
     <label>Review status <select id="status-filter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option><option value="all">All</option></select></label>
     <div id="submissions"></div>
   </section>
 </main>
-<script type="module" src="review.js"></script>
+<script type="module" src="review.js?v=feedback"></script>
 </html>
