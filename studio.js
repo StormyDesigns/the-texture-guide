@@ -3,12 +3,17 @@ const services = document.querySelector('#services');
 const photos = document.querySelector('#photos');
 const feedback = document.querySelector('#feedback');
 const preview = document.querySelector('#preview');
+const draftState = document.querySelector('#draft-state');
 const key = 'la-hair-guide-stylist-draft';
 const fields = ['name', 'locationType', 'area', 'address', 'bio', 'booking', 'website', 'instagram', 'tiktok', 'phone'];
 let listing = {services: [], photos: [], status: 'Draft'};
 
 try {
-  listing = JSON.parse(localStorage.getItem(key)) || listing;
+  const saved = JSON.parse(localStorage.getItem(key));
+  if (saved) {
+    listing = saved;
+    draftState.textContent = saved.status === 'Under review' ? 'Last submitted version saved on this device.' : 'Draft saved on this device.';
+  }
 } catch {
   feedback.textContent = 'Your saved draft could not be loaded.';
 }
@@ -181,6 +186,9 @@ function syncLocationFields() {
 
 function refresh() {
   listing.status = 'Draft';
+  delete listing.submissionRequestId;
+  draftState.textContent = 'Unsaved changes';
+  if (form.querySelector('.studio-field-error:not([hidden])')) validateListing();
   feedback.textContent = '';
   renderPreview();
 }
@@ -257,6 +265,22 @@ form.addEventListener('click', event => {
 const portfolioUpload = document.querySelector('#upload');
 const portfolioFeedback = document.querySelector('#portfolio-feedback');
 
+async function decodePortfolioImage(file) {
+  try {
+    return await createImageBitmap(file);
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return image;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
 portfolioUpload.addEventListener('change', async () => {
   const files = Array.from(portfolioUpload.files);
   if (!files.length) return;
@@ -274,7 +298,7 @@ portfolioUpload.addEventListener('change', async () => {
         break;
       }
       try {
-        const image = await createImageBitmap(file);
+        const image = await decodePortfolioImage(file);
         const canvas = document.createElement('canvas');
         try {
           const scale = Math.min(1, 800 / Math.max(image.width, image.height));
@@ -282,7 +306,7 @@ portfolioUpload.addEventListener('change', async () => {
           canvas.height = Math.max(1, Math.round(image.height * scale));
           canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
         } finally {
-          image.close();
+          image.close?.();
         }
         listing.photos.push({src:canvas.toDataURL('image/jpeg', .76), cover:!listing.photos.length, service:''});
         added++;
@@ -297,7 +321,7 @@ portfolioUpload.addEventListener('change', async () => {
     }
     const messages = [];
     if (added) messages.push(`Added ${added} ${added === 1 ? 'photo' : 'photos'}.`);
-    if (failed) messages.push(`Couldn’t open ${failed} ${failed === 1 ? 'photo' : 'photos'}. Try JPEG, PNG, or WebP.`);
+    if (failed) messages.push(`${failed} ${failed === 1 ? 'photo couldn’t' : 'photos couldn’t'} be opened. Try JPEG, PNG, or WebP.`);
     if (limitReached) messages.push('You can add up to eight portfolio photos.');
     portfolioFeedback.textContent = messages.join(' ');
   } finally {
@@ -314,6 +338,7 @@ function save(status, message) {
   try {
     localStorage.setItem(key, JSON.stringify({...listing, status}));
     listing.status = status;
+    draftState.textContent = status === 'Under review' ? 'Last submitted version saved on this device.' : 'Draft saved on this device.';
     renderPreview();
     feedback.textContent = message;
     return true;
@@ -324,21 +349,61 @@ function save(status, message) {
 }
 
 document.querySelector('#save').addEventListener('click', () => {
-  save(listing.status, 'Listing saved in this browser.');
+  save(listing.status, '');
 });
+function validateListing() {
+  const errors = [
+    ['name-error', form.elements.name, listing.name?.trim() ? '' : 'Enter your stylist or business name.'],
+    ['area-error', form.elements.area, listing.area?.trim() ? '' : listing.locationType === 'house-calls' ? 'Enter your service area.' : 'Enter your neighborhood.'],
+    ['services-error', serviceTags.querySelector('button'), listing.serviceTags.length || listing.services.some(service => service.name.trim()) ? '' : 'Choose a service category or add a named service.']
+  ];
+  for (const [id, control, message] of errors) {
+    const error = document.getElementById(id);
+    error.textContent = message;
+    error.hidden = !message;
+    if (message) control.setAttribute('aria-invalid', 'true');
+    else control.removeAttribute('aria-invalid');
+  }
+  return errors.find(([, , message]) => message)?.[1];
+}
+
 form.addEventListener('submit', event => {
   event.preventDefault();
-  if (!listing.name.trim() || !listing.area.trim() || (!listing.serviceTags.length && !listing.services.some(service => service.name.trim()))) {
-    feedback.textContent = 'Add a name, neighborhood or service area, and select a category or add a service before submitting.';
+  const firstError = validateListing();
+  if (firstError) {
+    firstError.focus();
+    firstError.scrollIntoView({block:'center'});
     return;
   }
-  if (save('Draft', 'Draft saved in this browser.')) {
+  listing.submissionRequestId ||= crypto.randomUUID();
+  if (save('Draft', '')) {
     document.dispatchEvent(new CustomEvent('studio-request-verification', {detail: structuredClone(listing)}));
   }
 });
 
 document.addEventListener('studio-verified-submission', () => {
-  save('Under review', 'Your listing was submitted for review.');
+  save('Under review', '');
+  feedback.textContent = 'Your listing was submitted for review.';
+  const statusLink = document.querySelector('#view-submission-status');
+  statusLink.hidden = false;
+  statusLink.focus();
+});
+
+document.addEventListener('studio-load-submission', event => {
+  if (listing.status === 'Draft' && (listing.name || listing.photos.length || listing.services.length || listing.serviceTags.length) &&
+      !window.confirm('Open your submitted listing? This replaces the draft currently in the editor.')) return;
+  listing = {services:[], photos:[], serviceTags:[], ...event.detail, status:'Draft'};
+  for (const field of fields) form.elements[field].value = listing[field] || '';
+  for (const button of serviceTags.querySelectorAll('[data-category]')) {
+    button.setAttribute('aria-pressed', String(listing.serviceTags.includes(button.dataset.category)));
+  }
+  activePreviewPhoto = 0;
+  syncLocationFields();
+  renderServices();
+  renderPhotos();
+  refresh();
+  form.elements.name.focus();
+  form.elements.name.scrollIntoView({block:'center'});
 });
 
 syncLocationFields();
