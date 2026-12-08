@@ -31,11 +31,43 @@ function element(tag, content) {
   return node;
 }
 
+function contactLink(value, kind) {
+  const text = value.trim();
+  let href;
+  if (kind === 'email' && /^[^\s@?#]+@[^\s@?#]+$/.test(text)) {
+    href = 'mailto:' + encodeURIComponent(text).replace('%40', '@');
+  } else if (kind === 'phone' && /^\+?[\d().\s-]+$/.test(text) && /\d/.test(text)) {
+    href = 'tel:' + text.replace(/[^\d+]/g, '');
+  } else if (kind === 'web' || kind === 'instagram' || kind === 'tiktok') {
+    const handle = text.match(/^@([a-z\d._]+)$/i);
+    const destination = handle && kind !== 'web'
+      ? (kind === 'instagram' ? 'https://www.instagram.com/' : 'https://www.tiktok.com/@') + handle[1]
+      : text;
+    try {
+      const url = new URL(destination.startsWith('www.') ? 'https://' + destination : destination);
+      if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) href = url.href;
+    } catch {
+      return null;
+    }
+  }
+  if (!href) return null;
+  const link = element('a', value);
+  link.href = href;
+  if (href.startsWith('http')) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  return link;
+}
+
 function fields(values) {
   const list = document.createElement('dl');
   list.className = 'submission-fields';
-  for (const [label, value] of values) {
-    if (typeof value === 'string' && value.trim()) list.append(element('dt', label), element('dd', value));
+  for (const [label, value, kind] of values) {
+    if (typeof value !== 'string' || !value.trim()) continue;
+    const detail = document.createElement('dd');
+    detail.append(contactLink(value, kind) ?? value);
+    list.append(element('dt', label), detail);
   }
   return list;
 }
@@ -59,7 +91,7 @@ function submissionCard(row, sample = false) {
   badge.dataset.status = sample ? 'sample' : row.review_status;
   meta.append(badge);
   if (!sample) meta.append(element('span', 'Submitted ' + new Date(row.submitted_at).toLocaleDateString()));
-  article.append(element('h2', listing.name), meta, fields([['Applicant email', row.email]]));
+  article.append(element('h2', listing.name), meta, fields([['Applicant email', row.email, 'email']]));
 
   const details = document.createElement('details');
   details.className = 'submission-details';
@@ -77,8 +109,9 @@ function submissionCard(row, sample = false) {
   }
   group(groups, 'Profile & location', profile);
   group(groups, 'Booking & contact', fields([
-    ['Booking', listing.booking], ['Website', listing.website], ['Instagram', listing.instagram],
-    ['TikTok', listing.tiktok], ['Phone', listing.phone]
+    ['Booking', listing.booking, 'web'], ['Website', listing.website, 'web'],
+    ['Instagram', listing.instagram, 'instagram'], ['TikTok', listing.tiktok, 'tiktok'],
+    ['Phone', listing.phone, 'phone']
   ]));
 
   const services = document.createElement('div');
