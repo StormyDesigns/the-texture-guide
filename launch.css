@@ -35,7 +35,11 @@ h3{font-size:clamp(1.25rem,3vw,2rem);margin:.15rem 0}
 .portfolio img{aspect-ratio:1}
 .profile-nav{border-bottom:1px solid var(--line);padding-bottom:.45rem}
 .photo-note{font-size:.85rem}
-.join{background:#f0e3eb;padding:clamp(1rem,4vw,2rem);border-radius:1rem;margin-bottom:2.5rem}
+.join{gap:clamp(1rem,2.5vw,1.5rem);margin-bottom:2.5rem}
+.join>div{min-width:0;padding:clamp(1rem,4vw,2rem);border:1px solid transparent;border-radius:1rem}
+.join>div:first-child{background:#f0e3eb}
+.join>div:last-child{background:#f7e8cc;border-color:#e7d6b8}
+.join h2{margin-top:0}
 .join h2{font-size:clamp(1.35rem,2.3vw,1.8rem)}
 .join label{font-weight:700}
 .email-row{margin-top:.3rem}
