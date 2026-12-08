@@ -15,18 +15,23 @@
 <meta property="og:image:alt" content="The Texture Guide. Find a stylist who gets your hair. Launching first in Los Angeles.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css?v=active-nav">
-<link rel="stylesheet" href="/studio.css?v=service-tags">
-<link rel="stylesheet" href="/launch-nav.css?v=smooth-slide">
+<link rel="stylesheet" href="/studio.css?v=status-hierarchy">
+<link rel="stylesheet" href="/launch-nav.css?v=menu-links">
 <header><a class="brand" href="/">The Texture Guide</a><nav class="launch-nav" aria-label="Main navigation"><a href="/about/">About</a><a href="/studio/" aria-current="page">Submit your business</a></nav></header>
 <main class="studio">
-  <link rel="stylesheet" href="/launch-nav.css?v=menu-links">
-  <a class="studio-preview-link" href="#preview-title">Jump to client preview</a><p>Build and preview your listing. You’ll verify your email when you submit it for review. Fields marked * are required.</p>
-  <section aria-labelledby="listing-status-title">
+  <div class="studio-intro">
+    <h1>Submit your business</h1>
+    <p>Build and preview your listing. You’ll verify your email when you submit it for review.</p>
+    <a class="studio-preview-link" href="#preview-title">Jump to client preview</a>
+  </div>
+  <section class="listing-status-card" aria-labelledby="listing-status-title">
     <h2 id="listing-status-title">Submission status</h2>
-    <p id="listing-status" role="status">Sign in with the email you used to submit your listing.</p>
-    <button type="button" id="listing-status-login">Sign in to check status</button>
-    <button type="button" id="listing-status-refresh" hidden>Refresh status</button>
-        <p id="listing-status" role="status">Log in to check your listing status or make edits.</p>
+    <p id="listing-status" role="status">Log in to check your listing status or make edits.</p>
+    <div class="listing-status-actions">
+      <button type="button" class="primary" id="listing-status-login">Log in</button>
+      <button type="button" id="listing-status-refresh" hidden>Refresh status</button>
+      <button type="button" id="listing-status-sign-out" hidden>Sign out</button>
+    </div>
   </section>
   <dialog id="studio-auth" aria-labelledby="studio-auth-title">
     <h2 id="studio-auth-title">Verify your email to submit</h2>
@@ -47,7 +52,8 @@
   <div class="studio-grid">
     <form id="listing">
       <section aria-labelledby="profile-title">
-        <h2 id="profile-title">Profile</h2>
+        <h2 id="profile-title">Profile details</h2>
+        <p>Fields marked * are required.</p>
         <label>Stylist or business name *<input name="name" required maxlength="100"></label>
         <label>Appointment location<select name="locationType"><option value="">Studio or salon</option><option value="house-calls">House calls only</option></select></label>
         <label><span id="area-label">Neighborhood *</span><input name="area" required maxlength="100" placeholder="West Adams"></label>
@@ -88,7 +94,7 @@
 </main>
 <script src="/service-categories.js?v=curly-cuts"></script>
 <script type="module" src="/studio.js?v=listing-status"></script>
-<script type="module" src="/studio-auth.js?v=listing-status"></script>
+<script type="module" src="/studio-auth.js?v=status-hierarchy"></script>
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b730bbb526694751a66dcb865cb62ca6"}'></script>
 <!-- End Cloudflare Web Analytics -->
