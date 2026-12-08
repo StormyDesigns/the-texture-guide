@@ -70,3 +70,19 @@
 @media (min-width: 781px) {
   .studio-preview { top: 6rem; max-height: calc(100dvh - 7rem) }
 }
+
+@media (max-width: 780px) {
+  .studio .studio-preview { padding: clamp(1.125rem, 5vw, 1.5rem) }
+  .studio-preview .preview-heading {
+    padding-bottom: .9rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+  #preview > h3 { margin: 0 0 .65rem }
+  #preview > p { margin: 0 0 .75rem }
+  #preview .service-tags { display: flex; flex-wrap: wrap; gap: .45rem }
+  #preview .profile-tabs { margin-top: 1rem; justify-content: space-between; gap: .45rem }
+  #preview [role="tabpanel"] { padding-top: 1rem; line-height: 1.6 }
+  #preview [role="tabpanel"] > h4 { margin: 0 0 .6rem }
+  #preview [role="tabpanel"] > h4 + p { margin-top: 0 }
+}
