@@ -15,3 +15,56 @@
   font-weight: 700;
   text-decoration: underline;
 }
+
+.launch-menu-toggle, .launch-menu-drawer { display: none }
+@media (max-width: 780px) {
+  .has-launch-menu > .launch-nav { display: none }
+  .launch-menu-toggle, .launch-menu-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: .6rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .launch-menu-toggle svg, .launch-menu-close svg { width: 22px; height: 22px }
+  .launch-menu-drawer[open] {
+    display: block;
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    box-sizing: border-box;
+    width: min(20rem, 86vw);
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    padding: max(1rem, env(safe-area-inset-top)) 1.25rem 1rem;
+    border: 0;
+    background: #faf4e8;
+    color: #321c2c;
+    overflow: auto;
+    overscroll-behavior: contain;
+    animation: launch-drawer-in 220ms ease-out;
+  }
+  .launch-menu-drawer::backdrop { background: rgb(50 28 44 / 45%) }
+  .launch-menu-close { margin: 0 0 1rem auto }
+  .launch-menu-drawer .launch-nav { flex-direction: column; align-items: stretch; gap: 0 }
+  .launch-menu-drawer .launch-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: .625rem;
+    border-bottom: 1px solid #ddd0c4;
+    color: inherit;
+  }
+  html:has(.launch-menu-drawer[open]) { overflow: hidden }
+}
+@keyframes launch-drawer-in { from { transform: translateX(100%) } }
+@media (prefers-reduced-motion: reduce) {
+  .launch-menu-drawer[open] { animation: none }
+}
