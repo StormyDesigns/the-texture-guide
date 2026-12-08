@@ -115,7 +115,7 @@ try {
     const userId = session?.user.id;
     if (!userId) {
       ++statusRequest;
-      listingStatus.textContent = 'Sign in with the email you used to submit your listing.';
+      listingStatus.textContent = 'Log in to check your listing status or make edits.';
     } else if (userId !== statusUser) {
       listingStatus.textContent = 'Checking submission status…';
       setTimeout(() => { if (statusUser === userId) void refreshListingStatus(); }, 0);
