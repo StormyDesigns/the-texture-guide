@@ -9,3 +9,11 @@ input,select{font:inherit;color:inherit;padding:.45rem;border:1px solid #785e70;
 .review-photos{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
 .review-photos img{width:130px;max-width:100%;height:auto;border-radius:.4rem}
 .review-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+#sample-submission{margin:1.25rem 0}
+#sample-submission summary{cursor:pointer;font-weight:650}
+#sample-card article{padding:1.25rem;border:1px solid var(--line);border-radius:.75rem;background:#fffaf2;overflow-wrap:anywhere}
+#sample-card h2,#feedback-dialog h2{font-size:1.5rem}
+#sample-card p{margin:.45rem 0}
+#feedback-dialog{width:min(32rem,calc(100% - 2rem));padding:1.4rem;border:1px solid var(--line);border-radius:.75rem;background:var(--paper);color:var(--ink)}
+#feedback-dialog::backdrop{background:#341c2b66}
+#feedback-note{width:100%;padding:.6rem;border:1px solid #785e70;border-radius:.4rem;background:#fffaf2;color:inherit;font:inherit;resize:vertical}
