@@ -123,9 +123,10 @@ input::placeholder{color:#634a57;opacity:1}
     flex-wrap:nowrap;
     justify-content:flex-start;
     overflow-x:auto;
-    scrollbar-width:thin;
+    scrollbar-width:none;
     padding:.25rem 0 .4rem;
   }
+  #quick-services::-webkit-scrollbar{display:none}
   #quick-services button{min-height:44px;white-space:nowrap}
 }
 
