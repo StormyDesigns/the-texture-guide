@@ -45,3 +45,29 @@
 #studio-service-tags{flex-wrap:wrap;gap:.45rem;overflow:visible}
 #studio-service-tags button{display:inline-flex;align-items:center;min-width:0;padding:.4rem .75rem;border:1px solid var(--control-border);border-radius:999px;background:var(--paper)}
 #studio-service-tags button[aria-pressed=true]{background:var(--ink);color:white}
+
+.studio-intro { margin-bottom: 1.5rem; max-width: 44rem }
+.studio .studio-intro h1 { margin: 0 0 .55rem; font-size: clamp(1.9rem, 5vw, 3rem) }
+.studio-intro p { margin: 0 0 .35rem }
+.studio .listing-status-card {
+  background: #f0e3eb;
+  border-color: #dcc9d7;
+  border-inline-start: 4px solid #75516b;
+  margin-bottom: 1.5rem;
+}
+.studio .listing-status-card h2 {
+  font: 750 1.125rem/1.3 system-ui, sans-serif;
+  margin: 0 0 .35rem;
+}
+.listing-status-card p { margin: 0 0 .85rem; overflow-wrap: anywhere }
+.studio .listing-status-card .primary {
+  background: var(--ink);
+  color: #fff;
+  font-weight: 650;
+}
+.listing-status-actions { display: flex; flex-wrap: wrap; gap: .5rem }
+.studio #listing section > h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); margin: 0 0 .6rem }
+#preview-title { scroll-margin-top: 6rem }
+@media (min-width: 781px) {
+  .studio-preview { top: 6rem; max-height: calc(100dvh - 7rem) }
+}
