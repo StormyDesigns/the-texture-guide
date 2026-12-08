@@ -21,7 +21,7 @@ let savingFeedback = false;
 const filter = $('#status-filter');
 const codeStep = $('#code-step');
 const send = $('#send-code');
-const statuses = {pending:'Pending',approved:'Approved',declined:'Declined'};
+const statuses = {pending:'Pending',approved:'Approved',declined:'Changes requested'};
 let requestedEmail;
 let submissions = [];
 
@@ -192,9 +192,9 @@ function prepareEmail(row, note = '') {
   link.focus();
 }
 
-async function saveDecision(row, status) {
-  const {data, error} = await supabase.rpc('review_texture_guide_submission', {
-    submission_id: row.stylist_id, new_status: status, submitted_version: row.submitted_at
+async function saveDecision(row, status, note = '') {
+  const {data, error} = await supabase.rpc('save_texture_guide_review', {
+    submission_id: row.stylist_id, new_status: status, submitted_version: row.submitted_at, note
   });
   if (error || !data) {
     message.textContent = 'The review could not be saved. Reloading the queue to show the latest submission.';
@@ -202,6 +202,7 @@ async function saveDecision(row, status) {
     return false;
   }
   row.review_status = status;
+  row.review_note = status === 'declined' ? note : '';
   message.textContent = row.listing.name + ' · ' + statuses[status];
   emailDraft.hidden = true;
   render();
@@ -210,10 +211,10 @@ async function saveDecision(row, status) {
 
 function openFeedback(row) {
   feedbackRow = row;
-  feedbackNote.value = '';
+  feedbackNote.value = row.review_note || '';
   const declined = row.review_status === 'declined';
-  $('#feedback-title').textContent = declined ? 'Draft feedback email' : 'Decline with feedback';
-  feedbackSave.textContent = declined ? 'Prepare email draft' : 'Save decline';
+  $('#feedback-title').textContent = declined ? 'Update reviewer feedback' : 'Request changes';
+  feedbackSave.textContent = declined ? 'Save feedback and prepare email' : 'Request changes and prepare email';
   feedbackDialog.showModal();
   feedbackNote.focus();
 }
@@ -230,7 +231,7 @@ $('#feedback-form').addEventListener('submit', async event => {
   savingFeedback = true;
   feedbackSave.disabled = feedbackCancel.disabled = true;
   try {
-    const saved = row.review_status === 'declined' || await saveDecision(row, 'declined');
+    const saved = await saveDecision(row, 'declined', note);
     feedbackDialog.close();
     if (saved) prepareEmail(row, note);
   } finally {
@@ -247,7 +248,7 @@ function render() {
     const article = submissionCard(row);
     const actions = document.createElement('div');
     actions.className = 'review-actions';
-    for (const [status, label] of Object.entries({approved:'Approve', declined:'Decline', pending:'Return to pending'})) {
+    for (const [status, label] of Object.entries({approved:'Approve', declined:'Request changes', pending:'Return to pending'})) {
       if (status === row.review_status) continue;
       const button = element('button', label);
       button.className = 'button' + (status === 'approved' ? ' primary' : '');
@@ -266,7 +267,7 @@ function render() {
       actions.append(button);
     }
     if (row.review_status !== 'pending') {
-      const draft = element('button', row.review_status === 'declined' ? 'Draft feedback email' : 'Draft approval email');
+      const draft = element('button', row.review_status === 'declined' ? 'Update feedback and draft email' : 'Draft approval email');
       draft.className = 'button';
       draft.addEventListener('click', () => row.review_status === 'declined' ? openFeedback(row) : prepareEmail(row));
       actions.append(draft);
