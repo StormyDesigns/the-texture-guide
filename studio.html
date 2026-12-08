@@ -10,6 +10,13 @@
 <main class="studio">
   <h1>Submit your business</h1>
   <a class="studio-preview-link" href="#preview-title">Jump to client preview</a><p>Build and preview your listing. You’ll verify your email when you submit it for review. Fields marked * are required.</p>
+  <section aria-labelledby="listing-status-title">
+    <h2 id="listing-status-title">Submission status</h2>
+    <p id="listing-status" role="status">Sign in with the email you used to submit your listing.</p>
+    <button type="button" id="listing-status-login">Sign in to check status</button>
+    <button type="button" id="listing-status-refresh" hidden>Refresh status</button>
+    <button type="button" id="listing-status-sign-out" hidden>Sign out</button>
+  </section>
   <dialog id="studio-auth" aria-labelledby="studio-auth-title">
     <h2 id="studio-auth-title">Verify your email to submit</h2>
     <p>Your draft is saved in this browser. We’ll use your verified email to contact you about your listing.</p>
@@ -69,8 +76,8 @@
   </div>
 </main>
 <script src="service-categories.js?v=curly-cuts"></script>
-<script type="module" src="studio.js?v=submit-review"></script>
-<script type="module" src="studio-auth.js?v=submit-review"></script>
+<script type="module" src="studio.js?v=listing-status"></script>
+<script type="module" src="studio-auth.js?v=listing-status"></script>
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b730bbb526694751a66dcb865cb62ca6"}'></script>
 <!-- End Cloudflare Web Analytics -->
