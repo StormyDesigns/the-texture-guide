@@ -62,3 +62,16 @@ h3{font-size:clamp(1.25rem,3vw,2rem);margin:.15rem 0}
   .mobile-screens figcaption{font-weight:700;margin-bottom:.45rem}
   .mobile-screens img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:.6rem}
 }
+.launch-nav{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.25rem 1rem}
+.launch-nav a{padding:.35rem 0;text-underline-offset:.22em}
+.launch-nav [aria-current=page]{font-weight:700}
+.about-profile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.75fr);align-items:center;gap:clamp(1.5rem,6vw,5rem);padding-block:clamp(2rem,7vw,5rem)}
+.about-profile p{max-width:52ch}
+.about-portrait{display:block;width:100%;max-width:360px;height:auto;justify-self:center;border-radius:1rem}
+.about-profile h2{font-size:1.45rem;margin-top:1.65rem}
+.about-contact{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;margin-top:.45rem}
+.about-contact a{padding:.35rem 0;text-underline-offset:.22em}
+@media(max-width:700px){
+  .about-profile{grid-template-columns:1fr}
+  .about-portrait{grid-row:1;width:min(70%,240px);justify-self:start}
+}
