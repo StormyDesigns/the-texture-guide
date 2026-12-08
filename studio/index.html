@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="The Texture Guide. Find a stylist who gets your hair. Launching first in Los Angeles.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css?v=active-nav">
-<link rel="stylesheet" href="/studio.css?v=mobile-preview-spacing">
+<link rel="stylesheet" href="/studio.css?v=submission-recovery">
 <link rel="stylesheet" href="/launch-nav.css?v=menu-links">
 <header><a class="brand" href="/">The Texture Guide</a><nav class="launch-nav" aria-label="Main navigation"><a href="/about/">About</a><a href="/studio/" aria-current="page">Submit your business</a></nav></header>
 <main class="studio">
@@ -25,21 +25,25 @@
     <a class="studio-preview-link" href="#preview-title">Jump to client preview</a>
   </div>
   <section class="listing-status-card" aria-labelledby="listing-status-title">
-    <h2 id="listing-status-title">Submission status</h2>
-    <p id="listing-status" role="status">Log in to check your listing status or make edits.</p>
+    <h2 id="listing-status-title" tabindex="-1">Submission status</h2>
+    <p id="listing-status" role="status">Log in to view your submission status and reviewer feedback.</p>
+    <p id="listing-review-note" hidden></p>
     <div class="listing-status-actions">
       <button type="button" class="primary" id="listing-status-login">Log in</button>
+      <button type="button" id="edit-submission" hidden>Edit and resubmit</button>
       <button type="button" id="listing-status-refresh" hidden>Refresh status</button>
       <button type="button" id="listing-status-sign-out" hidden>Sign out</button>
     </div>
   </section>
   <dialog id="studio-auth" aria-labelledby="studio-auth-title">
     <h2 id="studio-auth-title">Verify your email to submit</h2>
-    <p>Your draft is saved in this browser. We’ll use your verified email to contact you about your listing.</p>
+    <p id="studio-auth-description">We’ll send a code to your email address.</p>
     <form id="studio-sign-in">
       <label>Email address *<input name="email" type="email" autocomplete="email" required></label>
       <button type="button" id="send-code" class="primary">Send code</button>
       <div id="code-step" hidden>
+        <p id="code-destination"></p>
+        <button type="button" id="change-code-email">Change email</button>
         <label>Verification code *<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" disabled required></label>
         <button type="submit" class="primary">Verify code</button>
       </div>
@@ -50,13 +54,15 @@
     <button type="button" id="close-auth">Back to editing</button>
   </dialog>
   <div class="studio-grid">
-    <form id="listing">
+    <form id="listing" novalidate>
       <section aria-labelledby="profile-title">
         <h2 id="profile-title">Profile details</h2>
         <p>Fields marked * are required.</p>
-        <label>Stylist or business name *<input name="name" required maxlength="100"></label>
+        <label>Stylist or business name *<input name="name" required maxlength="100" aria-describedby="name-error"></label>
+        <p id="name-error" class="studio-field-error" hidden></p>
         <label>Appointment location<select name="locationType"><option value="">Studio or salon</option><option value="house-calls">House calls only</option></select></label>
-        <label><span id="area-label">Neighborhood *</span><input name="area" required maxlength="100" placeholder="West Adams"></label>
+        <label><span id="area-label">Neighborhood *</span><input name="area" required maxlength="100" placeholder="West Adams" aria-describedby="area-error"></label>
+        <p id="area-error" class="studio-field-error" hidden></p>
         <label id="studio-address">Public studio address (optional)<input name="address" maxlength="180"></label>
         <label>About your work<textarea name="bio" rows="3" maxlength="1000"></textarea></label>
       </section>
@@ -71,14 +77,15 @@
       <section aria-labelledby="service-title">
         <h2 id="service-title">Services *</h2>
         <p>Select a category or add a named service to submit. Descriptions and add-ons are optional.</p>
-        <div id="studio-service-tags" class="quick-rail" role="group" aria-label="Service categories"></div>
+        <p id="services-error" class="studio-field-error" hidden></p>
+        <div aria-describedby="services-error" id="studio-service-tags" class="quick-rail" role="group" aria-label="Service categories"></div>
         <div id="services"></div>
         <button type="button" id="add-service">Add a service</button>
       </section>
       <section aria-labelledby="portfolio-title">
         <h2 id="portfolio-title">Portfolio</h2>
-        <label>Add photos<input type="file" id="upload" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="portfolio-limit"></label>
-        <small id="portfolio-limit">Choose up to 8 portfolio photos.</small>
+        <label>Add photos<input type="file" id="upload" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple aria-describedby="portfolio-limit"></label>
+        <small id="portfolio-limit">Choose up to 8 portfolio photos. HEIC photos need a browser that supports them.</small>
         <div id="portfolio-feedback" role="status"></div>
         <div id="photos"></div>
       </section>
@@ -86,7 +93,9 @@
         <button type="button" id="save">Save draft</button>
         <button class="primary" type="submit">Submit for review</button>
       </div>
+      <p id="draft-state" role="status">Drafts are saved in this browser on this device.</p>
       <p id="feedback" role="status"></p>
+      <a id="view-submission-status" href="#listing-status-title" hidden>View submission status</a>
     </form>
     <aside class="studio-preview" aria-labelledby="preview-title">
       <div class="preview-heading"><h2 id="preview-title">Client preview</h2><span id="status" class="tag">Draft</span></div>
@@ -95,8 +104,8 @@
   </div>
 </main>
 <script src="/service-categories.js?v=curly-cuts"></script>
-<script type="module" src="/studio.js?v=full-work-gallery"></script>
-<script type="module" src="/studio-auth.js?v=status-hierarchy"></script>
+<script type="module" src="/studio.js?v=submission-recovery"></script>
+<script type="module" src="/studio-auth.js?v=submission-recovery"></script>
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b730bbb526694751a66dcb865cb62ca6"}'></script>
 <!-- End Cloudflare Web Analytics -->
