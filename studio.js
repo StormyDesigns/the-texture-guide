@@ -87,7 +87,7 @@ let activePreviewTab = 'Work';
 let activePreviewPhoto = 0;
 
 function renderPreview() {
-  document.querySelector('#status').textContent = listing.status;
+  document.querySelector('#status').textContent = listing.status === 'Under review' ? 'Submitted' : listing.status;
   const orderedPhotos = [...listing.photos].sort((a,b) => Number(b.cover) - Number(a.cover));
   activePreviewPhoto = Math.min(activePreviewPhoto, Math.max(0, orderedPhotos.length - 1));
   const photo = orderedPhotos[activePreviewPhoto];

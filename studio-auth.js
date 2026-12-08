@@ -10,6 +10,32 @@ let client;
 let pendingListing;
 let saving = false;
 const dialog = document.querySelector('#studio-auth');
+const listingStatus = document.querySelector('#listing-status');
+const statusLogin = document.querySelector('#listing-status-login');
+const statusRefresh = document.querySelector('#listing-status-refresh');
+const statusSignOut = document.querySelector('#listing-status-sign-out');
+let statusRequest = 0;
+
+async function refreshListingStatus(){
+  const request = ++statusRequest;
+  listingStatus.textContent = 'Checking submission status…';
+  statusRefresh.disabled = true;
+  const {data, error} = await client.rpc('get_my_texture_guide_status');
+  if (request !== statusRequest) return;
+  statusRefresh.disabled = false;
+  if (error) {
+    listingStatus.textContent = 'We couldn’t load your submission status. Please try again.';
+    return;
+  }
+  const submission = data?.[0];
+  if (!submission) {
+    listingStatus.textContent = 'You haven’t submitted a listing yet.';
+    return;
+  }
+  const state = {pending:'Under review', approved:'Approved', declined:'Declined'}[submission.status];
+  const date = new Date(submission.submitted_at).toLocaleDateString(undefined, {dateStyle:'medium'});
+  listingStatus.textContent = (state || 'Status unavailable') + ' · Submitted ' + date;
+}
 const close = document.querySelector('#close-auth');
 const retry = document.querySelector('#retry-submission');
 const title = document.querySelector('#studio-auth-title');
@@ -30,6 +56,7 @@ async function finishSubmission() {
     pendingListing = undefined;
     dialog.close();
     document.dispatchEvent(new Event('studio-verified-submission'));
+    void refreshListingStatus();
   } catch {
     feedback.textContent = 'Your email is verified, but we couldn’t submit the listing. Your draft is saved. Please try again.';
     retry.textContent = 'Try submitting again';
@@ -63,6 +90,12 @@ async function openAuth(listing) {
 }
 
 document.addEventListener('studio-request-verification', event => openAuth(event.detail));
+statusLogin.addEventListener('click', () => openAuth());
+statusRefresh.addEventListener('click', refreshListingStatus);
+statusSignOut.addEventListener('click', async () => {
+  const {error} = await client.auth.signOut({scope:'local'});
+  if (error) listingStatus.textContent = 'Sign-out failed. Please try again.';
+});
 if (new URLSearchParams(location.search).has('login')) openAuth();
 
 try {
@@ -72,10 +105,22 @@ try {
     'sb_publishable_6CJ8o-1laBy1h-c1TuhaFA_1fKBLIqo'
   );
 
+  let statusUser;
   client.auth.onAuthStateChange((_event, session) => {
     form.hidden = Boolean(session);
     signOut.hidden = !session;
     if (session) feedback.textContent = 'Signed in as ' + session.user.email + '. Drafts are currently saved in this browser.';
+    statusLogin.hidden = Boolean(session);
+    statusRefresh.hidden = statusSignOut.hidden = !session;
+    const userId = session?.user.id;
+    if (!userId) {
+      ++statusRequest;
+      listingStatus.textContent = 'Sign in with the email you used to submit your listing.';
+    } else if (userId !== statusUser) {
+      listingStatus.textContent = 'Checking submission status…';
+      setTimeout(() => { if (statusUser === userId) void refreshListingStatus(); }, 0);
+    }
+    statusUser = userId;
   });
 
   email.addEventListener('input', () => {
