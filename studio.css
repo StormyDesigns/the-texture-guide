@@ -86,3 +86,9 @@
   #preview [role="tabpanel"] > h4 { margin: 0 0 .6rem }
   #preview [role="tabpanel"] > h4 + p { margin-top: 0 }
 }
+
+.studio .studio-field-error{color:#8a3029;margin:.25rem 0 1rem}
+.studio [aria-invalid="true"]{outline:2px solid #8a3029;outline-offset:2px}
+#listing-status-title{scroll-margin-top:6rem}
+#draft-state{margin:.75rem 0 0;font-size:.9rem}
+#listing-review-note{white-space:pre-wrap}
