@@ -17,3 +17,29 @@ input,select{font:inherit;color:inherit;padding:.45rem;border:1px solid #785e70;
 #feedback-dialog{width:min(32rem,calc(100% - 2rem));padding:1.4rem;border:1px solid var(--line);border-radius:.75rem;background:var(--paper);color:var(--ink)}
 #feedback-dialog::backdrop{background:#341c2b66}
 #feedback-note{width:100%;padding:.6rem;border:1px solid #785e70;border-radius:.4rem;background:#fffaf2;color:inherit;font:inherit;resize:vertical}
+.submission-card h2{margin:0;font-size:clamp(1.55rem,3vw,2rem)}
+.submission-meta{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .75rem;margin:.55rem 0 .8rem;font-size:.875rem;color:#604957}
+.submission-badge,.submission-tags li{display:inline-block;padding:.18rem .65rem;border-radius:999px;background:#eee3eb;color:var(--ink);font-weight:650}
+.submission-badge[data-status="pending"]{background:#f6e4bf}
+.submission-badge[data-status="approved"]{background:#e0ebde}
+.submission-badge[data-status="declined"]{background:#f3dfdf}
+.submission-details{border-top:1px solid var(--line);margin-top:1rem;padding-top:.75rem}
+.submission-details summary{width:fit-content}
+.submission-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;margin-top:.75rem}
+.submission-group{min-width:0;padding:1rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper)}
+.submission-group-wide{grid-column:1 / -1}
+.submission-group h3,.submission-group h4{font:700 1rem/1.3 system-ui,sans-serif;margin:0 0 .65rem}
+.submission-group h4{font-size:.95rem;margin-bottom:.4rem}
+.submission-group .submission-fields + h4{margin-top:.85rem}
+.submission-fields{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr);gap:.4rem .85rem;margin:0}
+.submission-fields dt{font-weight:650;font-size:.9rem}
+.submission-fields dd{margin:0;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.submission-group p{max-width:65ch}
+.submission-tags{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;padding:0;margin:0 0 .5rem;font-size:.875rem}
+.submission-service{border-top:1px solid var(--line);padding:.65rem 0}
+.submission-service:first-child{border-top:0;padding-top:0}
+.submission-service:last-child{padding-bottom:0}
+.submission-card .review-photos{margin:0}
+.submission-card .review-photos img{width:clamp(100px,24vw,150px);aspect-ratio:4/5;object-fit:contain;background:#eee3eb}
+@media(max-width:760px){.submission-groups{grid-template-columns:1fr}}
+@media(max-width:430px){.submission-fields{grid-template-columns:1fr;gap:.15rem}.submission-fields dd + dt{margin-top:.45rem}}

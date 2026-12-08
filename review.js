@@ -31,27 +31,77 @@ function element(tag, content) {
   return node;
 }
 
-function paragraph(parent, label, value) {
-  if (typeof value === 'string' && value.trim()) parent.append(element('p', label + ' · ' + value));
+function fields(values) {
+  const list = document.createElement('dl');
+  list.className = 'submission-fields';
+  for (const [label, value] of values) {
+    if (typeof value === 'string' && value.trim()) list.append(element('dt', label), element('dd', value));
+  }
+  return list;
+}
+
+function group(parent, title, content, wide = false) {
+  if (!content.childElementCount && !content.textContent.trim()) return;
+  const section = document.createElement('section');
+  section.className = 'submission-group' + (wide ? ' submission-group-wide' : '');
+  section.append(element('h3', title), content);
+  parent.append(section);
 }
 
 function submissionCard(row, sample = false) {
   const article = document.createElement('article');
+  article.className = 'submission-card';
   const listing = row.listing;
-  article.append(element('h2', listing.name), element('p', sample ? 'Example submission' : statuses[row.review_status] + ' · ' + new Date(row.submitted_at).toLocaleDateString()));
-  paragraph(article, 'Email', row.email);
+  const meta = document.createElement('div');
+  meta.className = 'submission-meta';
+  const badge = element('span', sample ? 'Example submission' : statuses[row.review_status]);
+  badge.className = 'submission-badge';
+  badge.dataset.status = sample ? 'sample' : row.review_status;
+  meta.append(badge);
+  if (!sample) meta.append(element('span', 'Submitted ' + new Date(row.submitted_at).toLocaleDateString()));
+  article.append(element('h2', listing.name), meta, fields([['Applicant email', row.email]]));
+
   const details = document.createElement('details');
+  details.className = 'submission-details';
   details.append(element('summary', 'View submission'));
   details.open = sample;
-  for (const [label, key] of Object.entries({Neighborhood:'area', 'Appointment location':'locationType', Address:'address', About:'bio', Booking:'booking', Website:'website', Instagram:'instagram', TikTok:'tiktok', Phone:'phone'})) {
-    paragraph(details, label, listing[key]);
+  const groups = document.createElement('div');
+  groups.className = 'submission-groups';
+
+  const profile = document.createElement('div');
+  const locationType = { 'house-calls':'House calls only', '':'Studio or salon' }[listing.locationType] ?? listing.locationType;
+  const location = fields([['Neighborhood', listing.area], ['Appointment location', locationType], ['Address', listing.address]]);
+  if (location.childElementCount) profile.append(location);
+  if (typeof listing.bio === 'string' && listing.bio.trim()) {
+    profile.append(element('h4', 'About the stylist'), element('p', listing.bio));
   }
-  if (Array.isArray(listing.serviceTags)) paragraph(details, 'Service categories', listing.serviceTags.filter(tag => typeof tag === 'string').join(', '));
+  group(groups, 'Profile & location', profile);
+  group(groups, 'Booking & contact', fields([
+    ['Booking', listing.booking], ['Website', listing.website], ['Instagram', listing.instagram],
+    ['TikTok', listing.tiktok], ['Phone', listing.phone]
+  ]));
+
+  const services = document.createElement('div');
+  const tags = Array.isArray(listing.serviceTags)
+    ? listing.serviceTags.filter(tag => typeof tag === 'string' && tag.trim())
+    : [];
+  if (tags.length) {
+    const tagList = document.createElement('ul');
+    tagList.className = 'submission-tags';
+    for (const tag of tags) tagList.append(element('li', tag));
+    services.append(tagList);
+  }
   for (const service of Array.isArray(listing.services) ? listing.services : []) {
-    paragraph(details, 'Service', service?.name);
-    paragraph(details, 'Included', service?.description);
-    paragraph(details, 'Add-ons', service?.extras);
+    if (typeof service?.name !== 'string' || !service.name.trim()) continue;
+    const card = document.createElement('div');
+    card.className = 'submission-service';
+    card.append(element('h4', service.name));
+    const description = fields([['What’s included', service.description], ['Add-ons', service.extras]]);
+    if (description.childElementCount) card.append(description);
+    services.append(card);
   }
+  group(groups, 'Services', services, true);
+
   const photos = document.createElement('div');
   photos.className = 'review-photos';
   for (const photo of Array.isArray(listing.photos) ? listing.photos : []) {
@@ -62,7 +112,8 @@ function submissionCard(row, sample = false) {
     img.src = photo.src;
     photos.append(img);
   }
-  if (photos.childElementCount) details.append(photos);
+  group(groups, 'Portfolio photos', photos, true);
+  details.append(groups);
   article.append(details);
   return article;
 }
