@@ -255,36 +255,63 @@ form.addEventListener('click', event => {
   refresh();
 });
 
-document.querySelector('#upload').addEventListener('change', async event => {
-  const input = event.target;
-  const [file] = input.files;
-  if (!file) return;
-  if (listing.photos.length >= 8) {
-    feedback.textContent = 'You can add up to eight portfolio photos.';
-    input.value = '';
-    return;
-  }
-  input.disabled = true;
+const portfolioUpload = document.querySelector('#upload');
+const portfolioFeedback = document.querySelector('#portfolio-feedback');
+
+portfolioUpload.addEventListener('change', async () => {
+  const files = Array.from(portfolioUpload.files);
+  if (!files.length) return;
+
+  portfolioUpload.disabled = true;
+  portfolioFeedback.textContent = 'Preparing photos…';
+  let added = 0;
+  let failed = 0;
+  let limitReached = false;
+
   try {
-    const image = await createImageBitmap(file);
-    const scale = Math.min(1, 800 / Math.max(image.width, image.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    image.close();
-    listing.photos.push({src:canvas.toDataURL('image/jpeg', .76), cover:!listing.photos.length, service:''});
-    renderPhotos();
-    refresh();
-  } catch {
-    feedback.textContent = 'That photo couldn’t be opened. Try a JPEG, PNG, or WebP image.';
+    for (const file of files) {
+      if (listing.photos.length >= 8) {
+        limitReached = true;
+        break;
+      }
+      try {
+        const image = await createImageBitmap(file);
+        const canvas = document.createElement('canvas');
+        try {
+          const scale = Math.min(1, 800 / Math.max(image.width, image.height));
+          canvas.width = Math.max(1, Math.round(image.width * scale));
+          canvas.height = Math.max(1, Math.round(image.height * scale));
+          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        } finally {
+          image.close();
+        }
+        listing.photos.push({src:canvas.toDataURL('image/jpeg', .76), cover:!listing.photos.length, service:''});
+        added++;
+      } catch {
+        failed++;
+      }
+    }
+
+    if (added) {
+      renderPhotos();
+      refresh();
+    }
+    const messages = [];
+    if (added) messages.push(`Added ${added} ${added === 1 ? 'photo' : 'photos'}.`);
+    if (failed) messages.push(`Couldn’t open ${failed} ${failed === 1 ? 'photo' : 'photos'}. Try JPEG, PNG, or WebP.`);
+    if (limitReached) messages.push('You can add up to eight portfolio photos.');
+    portfolioFeedback.textContent = messages.join(' ');
   } finally {
-    input.disabled = false;
-    input.value = '';
+    portfolioUpload.value = '';
+    portfolioUpload.disabled = false;
   }
 });
 
 function save(status, message) {
+  if (portfolioUpload.disabled) {
+    feedback.textContent = 'Wait for your portfolio photos to finish processing, then try again.';
+    return false;
+  }
   try {
     localStorage.setItem(key, JSON.stringify({...listing, status}));
     listing.status = status;
