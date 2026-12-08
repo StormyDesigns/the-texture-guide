@@ -16,6 +16,15 @@
   text-decoration: underline;
 }
 
+header:has(> .launch-nav) {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--paper, #faf4e8);
+  box-shadow: 0 -1px 0 1px var(--paper, #faf4e8);
+}
+#updates { scroll-margin-top: 6rem }
+
 .launch-menu-toggle, .launch-menu-drawer { display: none }
 @media (max-width: 780px) {
   .has-launch-menu > .launch-nav { display: none }
@@ -34,24 +43,34 @@
   }
   .launch-menu-toggle svg, .launch-menu-close svg { width: 22px; height: 22px }
   .launch-menu-drawer[open] {
-    display: block;
+    display: flex;
+    justify-content: flex-end;
     position: fixed;
-    inset: 0 0 0 auto;
+    inset: 0;
     margin: 0;
     box-sizing: border-box;
-    width: min(20rem, 86vw);
+    width: 100%;
     max-width: none;
-    height: 100%;
+    height: 100vh;
+    height: 100dvh;
     max-height: none;
-    padding: max(1rem, env(safe-area-inset-top)) 1.25rem 1rem;
+    padding: 0;
     border: 0;
+    overflow: hidden;
+    background: rgb(50 28 44 / 45%);
+  }
+  .launch-menu-drawer::backdrop { background: transparent }
+  .launch-menu-panel {
+    box-sizing: border-box;
+    width: min(20rem, 86vw);
+    height: 100%;
+    padding: max(1rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom)) 1.25rem;
     background: #faf4e8;
     color: #321c2c;
     overflow: auto;
     overscroll-behavior: contain;
-    animation: launch-drawer-in 220ms ease-out;
   }
-  .launch-menu-drawer::backdrop { background: rgb(50 28 44 / 45%) }
   .launch-menu-close { margin: 0 0 1rem auto }
   .launch-menu-drawer .launch-nav { flex-direction: column; align-items: stretch; gap: 0 }
   .launch-menu-drawer .launch-nav a {
@@ -64,7 +83,23 @@
   }
   html:has(.launch-menu-drawer[open]) { overflow: hidden }
 }
-@keyframes launch-drawer-in { from { transform: translateX(100%) } }
-@media (prefers-reduced-motion: reduce) {
-  .launch-menu-drawer[open] { animation: none }
+@media (max-width: 480px) {
+  header:has(> .launch-nav) { padding-block: .65rem }
+  .hero .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+  .hero .actions .button, .join .email-row .button {
+    padding: .55rem .55rem;
+    font-size: .875rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .join .email-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .5rem;
+  }
+  .join .email-row input { width: 100%; min-width: 0 }
 }
