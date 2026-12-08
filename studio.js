@@ -116,8 +116,7 @@ function renderPreview() {
     return `<figure><img src="${escape(photo.src)}" alt="Portfolio photo">${service?.name ? `<figcaption>${escape(service.name)}</figcaption>` : ''}</figure>`;
   });
   const panels = {
-    Work: gallery.length ? `<div class="preview-thumbs">${gallery.slice(0,3).join('')}</div>
-      <details><summary>View all ${gallery.length} photos</summary><div class="preview-thumbs">${gallery.join('')}</div></details>` : '<p>Add portfolio photos to preview your work.</p>',
+    Work: gallery.length ? `<div class="preview-thumbs">${gallery.join('')}</div>` : '<p>Add portfolio photos to preview your work.</p>',
     Services: enteredServices.map(service => `<details>
       <summary>${escape(service.name || 'Untitled service')}</summary>
       ${service.description ? `<p>${escape(service.description)}</p>` : ''}
