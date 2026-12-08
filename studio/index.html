@@ -77,7 +77,9 @@
       </section>
       <section aria-labelledby="portfolio-title">
         <h2 id="portfolio-title">Portfolio</h2>
-        <label>Add a photo<input type="file" id="upload" accept="image/jpeg,image/png,image/webp"></label>
+        <label>Add photos<input type="file" id="upload" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="portfolio-limit"></label>
+        <small id="portfolio-limit">Choose up to 8 portfolio photos.</small>
+        <div id="portfolio-feedback" role="status"></div>
         <div id="photos"></div>
       </section>
       <div class="studio-actions">
@@ -93,7 +95,7 @@
   </div>
 </main>
 <script src="/service-categories.js?v=curly-cuts"></script>
-<script type="module" src="/studio.js?v=listing-status"></script>
+<script type="module" src="/studio.js?v=portfolio-multiple"></script>
 <script type="module" src="/studio-auth.js?v=status-hierarchy"></script>
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b730bbb526694751a66dcb865cb62ca6"}'></script>
