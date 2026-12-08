@@ -1,0 +1,11 @@
+[hidden]{display:none!important}
+main{padding-block:2rem}
+form label, #queue > label{display:block;margin:.75rem 0}
+input,select{font:inherit;color:inherit;padding:.45rem;border:1px solid #785e70;border-radius:.4rem;background:#fffaf2;max-width:100%}
+#submissions article{padding:1.25rem;margin-bottom:1rem;border:1px solid var(--line);border-radius:.75rem;background:#fffaf2;overflow-wrap:anywhere}
+#submissions h2{font-size:1.5rem}
+#submissions summary{cursor:pointer;font-weight:650}
+#submissions p{white-space:pre-wrap;margin:.45rem 0}
+.review-photos{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
+.review-photos img{width:130px;max-width:100%;height:auto;border-radius:.4rem}
+.review-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}

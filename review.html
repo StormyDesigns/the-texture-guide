@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Review submissions | The Texture Guide</title>
+<link rel="stylesheet" href="launch.css?v=shared-launch-nav">
+<link rel="stylesheet" href="review.css">
+<header><a class="brand" href="./">The Texture Guide</a><button class="button" id="sign-out" hidden>Sign out</button></header>
+<main>
+  <h1>Review submissions</h1>
+  <form id="sign-in" hidden>
+    <label>Email address <input name="email" type="email" autocomplete="email" required></label>
+    <button class="button primary" type="button" id="send-code">Send code</button>
+    <div id="code-step" hidden>
+      <label>Verification code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" required></label>
+      <button class="button primary" type="submit">Verify code</button>
+    </div>
+  </form>
+  <p id="message" role="status"></p>
+  <section id="queue" hidden aria-label="Stylist submissions">
+    <label>Review status <select id="status-filter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Declined</option><option value="all">All</option></select></label>
+    <div id="submissions"></div>
+  </section>
+</main>
+<script type="module" src="review.js"></script>
+</html>
