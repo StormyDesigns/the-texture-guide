@@ -14,7 +14,7 @@ form.addEventListener('submit', async event => {
       body: JSON.stringify({subscriber_email:document.querySelector('#launch-email').value.trim()})
     });
     if (!response.ok) throw new Error('Waitlist unavailable');
-    status.textContent = 'You’re on the list. We’ll email you when the directory opens.';
+    status.textContent = 'You’re on the list! We’ll let you know as soon as The Texture Guide launches.';
     form.reset();
   } catch {
     status.textContent = 'We couldn’t save your email. Please try again later.';
