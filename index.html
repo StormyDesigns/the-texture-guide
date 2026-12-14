@@ -21,6 +21,17 @@
 <link rel="stylesheet" href="launch-nav.css?v=menu-links">
 <script type="module" src="/launch-menu.js?v=smooth-slide"></script>
 <header><a class="brand" href="./">The Texture Guide</a><nav class="launch-nav" aria-label="Main navigation"><a href="/about/">About</a><a href="/studio/">Submit your business</a></nav></header>
+<style>
+.hero .portrait-grid{display:grid;grid-template:repeat(2,minmax(0,1fr))/1.62fr 1fr;gap:clamp(6px,1vw,14px);aspect-ratio:1/1.05;min-width:0}
+.hero .portrait-grid img{display:block;height:100%;width:100%;object-fit:cover;border-radius:12px;aspect-ratio:auto;min-width:0}
+.hero .portrait-grid img:first-child{grid-row:span 2;border-radius:50% 50% 12px 12px / 32% 32% 12px 12px}
+@media(max-width:700px){
+ .hero .portrait-grid{aspect-ratio:1.32;grid-template-columns:1.35fr 1fr}
+ .hero .portrait-grid img{object-position:center 32%}
+ .hero .portrait-grid img:first-child{object-position:center 42%}
+ .mobile-screens figure{min-width:0}
+}
+</style>
 <main>
   <section class="hero">
     <div class="hero-copy">
@@ -29,7 +40,11 @@
       <p>Discover local stylists for curls, coils, braids, locs, and more. See their work and find out what they offer before you book.</p>
       <div class="actions"><a class="button primary" href="#updates">Get launch updates</a><a class="button" href="/studio/">Submit your business</a></div>
     </div>
-    <img src="launch-assets/coils.jpg" alt="Smiling Black woman with natural Afro-textured hair">
+    <div class="portrait-grid">
+      <img src="https://images.pexels.com/photos/18920886/pexels-photo-18920886.jpeg?auto=compress&cs=tinysrgb&w=600" fetchpriority="high" alt="Rounded natural Afro against a warm brown background">
+      <img src="https://images.pexels.com/photos/4972222/pexels-photo-4972222.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Long locs with blonde accents">
+      <img src="https://images.pexels.com/photos/14296197/pexels-photo-14296197.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Honey-toned curls in a layered bob">
+    </div>
   </section>
   <section class="product" aria-labelledby="product-title">
     <h2 id="product-title">See the work before you pick a chair.</h2>
@@ -38,17 +53,18 @@
     <div class="screens">
       <section class="demo-device" aria-labelledby="desktop-demo">
         <h3 id="desktop-demo">Browse and map</h3>
-        <div class="demo-window"><iframe title="Desktop directory and split map" data-src="/directory/?v=scrolling-preview&amp;profile-demo=1&amp;launch-preview=1#browse" data-width="1080" data-height="790"></iframe></div>
+        <div class="demo-window"><iframe title="Desktop directory and split map" data-src="/directory/?v=portraits&amp;profile-demo=1&amp;launch-preview=1" data-width="1080" data-height="790"></iframe></div>
       </section>
       <section class="demo-device" aria-labelledby="mobile-demo">
         <h3 id="mobile-demo">Stylist profile</h3>
-        <div class="demo-window"><iframe title="Mobile stylist profile" data-src="/directory/?v=scrolling-preview&amp;profile-demo=1&amp;launch-preview=1#stylist/nia" data-width="390" data-height="760"></iframe></div>
+        <div class="demo-window"><iframe title="Mobile stylist profile" data-src="/directory/?v=portraits&amp;profile-demo=1&amp;launch-preview=1#stylist/nia" data-width="390" data-height="760"></iframe></div>
       </section>
     </div>
   <div class="mobile-screens">
-      <figure><figcaption>Browse stylists</figcaption><img src="launch-assets/mobile-browse-clean.webp" width="780" height="1688" loading="lazy" alt="Mobile directory homepage with stylist search and a single horizontal row of service filters"></figure>
-      <figure><figcaption>Stylist profile</figcaption><img src="launch-assets/mobile-profile.webp" width="780" height="1688" loading="lazy" alt="Mobile stylist profile with portfolio photos and profile navigation"></figure>
+      <figure><figcaption>Browse stylists</figcaption><div class="demo-window"><iframe title="Sample directory" loading="lazy" data-src="/directory/?profile-demo=1&amp;launch-preview=1&amp;v=portraits" data-width="390" data-height="844"></iframe></div></figure>
+      <figure><figcaption>Stylist profile</figcaption><div class="demo-window"><iframe title="Sample stylist profile" loading="lazy" data-src="/directory/?profile-demo=1&amp;launch-preview=1&amp;v=portraits#stylist/nia" data-width="390" data-height="844"></iframe></div></figure>
     </div>
+    <small>Sample profiles with illustrative photography from <a href="https://www.pexels.com/license/">Pexels</a>.</small>
   </section>
   <section class="join" id="updates" aria-label="Join The Texture Guide">
     <div><h2>Get the launch email.</h2><p>We’ll let you know when the Los Angeles directory opens.</p>
@@ -58,7 +74,7 @@
   </section>
 </main>
 <footer><strong>The Texture Guide</strong></footer>
-<script type="module" src="profile-tour.js?v=scrolling-preview"></script>
+<script type="module" src="profile-tour.js?v=portraits"></script>
 <script type="module" src="launch.js?v=waitlist-confirmation"></script>
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b730bbb526694751a66dcb865cb62ca6"}'></script>
