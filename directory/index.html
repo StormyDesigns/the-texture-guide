@@ -3,6 +3,19 @@
 <script>if (new URLSearchParams(location.search).has("launch-preview")) document.documentElement.classList.add("launch-preview");</script>
 <style>.launch-preview header,.launch-preview #mobile-menu { display:none }</style>
 <link rel="stylesheet" href="/vendor/leaflet.css"><link rel="stylesheet" href="/style.css?v=hidden-service-scrollbar">
+<style>
+#results .card-photo-track img{aspect-ratio:4/3;max-height:none;object-fit:cover}
+#results .card{padding-block:1.1rem}
+.more-services{font-size:.88rem;align-self:center;padding:.22rem;text-underline-offset:3px}
+.profile .book-now{display:flex;justify-content:center;align-items:center;gap:.65rem;font-weight:700;min-height:48px;margin:1rem 0}
+.service-row{padding:1rem 0;margin:0;border-bottom:1px solid var(--line);font:700 1.18rem Georgia,serif}
+.profile .profile-mosaic{aspect-ratio:1.72}
+@media(min-width:781px){
+ #results .card-photo-track img{aspect-ratio:4/5}
+ #results .card:has(.card-portfolio){grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:1rem}
+ .profile .book-now{width:fit-content;padding-inline:1.4rem}
+}
+</style>
 <header><a class="brand" href="#browse">The Texture Guide</a><button id="site-menu" type="button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog" aria-controls="mobile-menu">☰</button><nav id="main-nav" aria-label="Main navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></header><dialog id="mobile-menu" aria-labelledby="mobile-menu-title"><div class="drawer-heading"><h2 id="mobile-menu-title">Menu</h2><button type="button" data-close autofocus>Close</button></div><nav aria-label="Mobile navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></dialog>
 <main><section id="browse"><div class="browse-hero"><div class="intro"><h1>Find your LA hairstylist.</h1></div>
 <form class="toolbar" id="stylist-search" role="search"><label><input aria-label="Search stylists" id="query" type="search" placeholder="Service, stylist, or neighborhood"></label><button class="primary" type="submit">Search</button></form>
@@ -14,4 +27,4 @@
 <dialog id="recommend-dialog"><form id="recommend-form"><div class="bar"><h2>Recommend a stylist</h2><button type="button" data-close>Close</button></div><p>Preview submissions stay in this browser.</p><label>Stylist or salon name<input name="name" required></label><label>Public website, social, or booking link<input name="link" type="url" required></label><label>Service<input name="service"></label><label>Neighborhood<input name="neighborhood"></label><button class="primary">Save recommendation</button></form></dialog>
 <dialog id="gallery-dialog" aria-labelledby="gallery-title"><div class="gallery-header"><h2 id="gallery-title">Portfolio photos</h2><button data-close autofocus>Close</button></div><div class="gallery-grid"></div></dialog>
 <dialog id="photo-dialog" aria-label="Enlarged portfolio photo"><div class="viewer-bar"><strong>Portfolio photos</strong><button data-close autofocus>Close</button></div><div class="viewer-track" tabindex="0" aria-label="Swipe through portfolio photos"></div><div class="viewer-controls"><button data-photo-step="-1" aria-label="Previous photo">‹</button><span aria-live="polite"></span><button data-photo-step="1" aria-label="Next photo">›</button></div></dialog><div id="toast" role="status"></div>
-<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=contact-links-5"></script></html>
+<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=portfolio-6"></script></html>
