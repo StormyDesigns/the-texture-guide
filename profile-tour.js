@@ -6,7 +6,7 @@ for (const frame of document.querySelectorAll('.demo-window iframe')) {
   let renderedWidth;
 
   function resize() {
-    if (mobile.matches) {
+    if (mobile.matches !== Boolean(frame.closest('.mobile-screens'))) {
       frame.removeAttribute('src');
       renderedWidth = undefined;
       return;
@@ -16,6 +16,7 @@ for (const frame of document.querySelectorAll('.demo-window iframe')) {
     if (!available || (available === renderedWidth)) return;
     renderedWidth = available;
     const scale = Math.min(1, available / width);
+    frame.style.maxWidth = 'none';
     frame.style.width = width + 'px';
     frame.style.height = height + 'px';
     frame.style.transform = 'scale(' + scale + ')';
