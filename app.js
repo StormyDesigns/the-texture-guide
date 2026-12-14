@@ -119,10 +119,24 @@ function updateCardGallery(track){
     next.disabled = index >= track.children.length - 1;
   }
 }
+function partialLocation(s){
+  // Public Booksy listing 757930 gives a street but no building number.
+  return s.publicProfile && !s.publicProfile.address && !s.publicProfile.locationType &&
+    s.name==='Angel’s Beauty Lounge' && s.area==='Inglewood' ? 'Manchester Blvd, Inglewood, CA 90302' : '';
+}
+function salonAddress(s){
+  const p=s.publicProfile;
+  if (!p || p.locationType==='house-calls') return '';
+  const address=String(p.address || '').trim();
+  if (!/^\d+\s+\S/.test(address) || /after booking|upon booking/i.test(address)) return '';
+  if (!address.toLowerCase().includes(s.area.toLowerCase()) && !/\b(CA|California)\b/i.test(address))
+    return address+', '+s.area+', CA';
+  return address.replace(/\bca\b/ig,'CA').replace(/\b[a-z]/g,c=>c.toUpperCase());
+}
 function card(s,preview=false){
   return '<article class="card'+(selected===s.id?' selected':'')+'" data-card="'+s.id+'">'+
     cardPortfolio(s,preview)+
-    '<div><h3><a href="#stylist/'+s.id+'">' + escapeHTML(s.name) + '</a></h3><p>' + escapeHTML(s.area) + '</p><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(service)+'</span>').join('')+'</div><div class="bar">'+
+    '<div><h3><a href="#stylist/'+s.id+'">' + escapeHTML(s.name) + '</a></h3><p>' + escapeHTML(salonAddress(s) || partialLocation(s) || s.area) + '</p><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(service)+'</span>').join('')+'</div><div class="bar">'+
     bookmark(s)+
     (preview?'<a href="#stylist/'+s.id+'">View profile</a>':'')+'</div></div></article>';
 }
@@ -348,10 +362,12 @@ function profileLocation(stylist){
   if (!sampleMode) {
     const p = stylist.publicProfile;
     const houseCalls = p.locationType === 'house-calls';
-    const mapQuery = encodeURIComponent([houseCalls ? '' : p.address, stylist.area, 'California'].filter(Boolean).join(', '));
-    return '<section><h2>Location</h2><p>'+escapeHTML(stylist.area)+(houseCalls ? ' · House calls only' : '')+'</p>'+
-      (!houseCalls && p.address ? '<p>'+escapeHTML(p.address)+'</p>' : '')+
-      '<a href="https://www.google.com/maps/search/?api=1&amp;query='+escapeHTML(mapQuery)+'" target="_blank" rel="noopener noreferrer">Open in Maps</a></section>';
+    const address = salonAddress(stylist);
+    if (partialLocation(stylist)) return '<section><h2>Location</h2><p>'+escapeHTML(partialLocation(stylist))+'</p><p>Contact the salon for the building number.</p><a href="https://booksy.com/en-us/757930_angels-beauty-lounge_hair-salon_119306_inglewood" target="_blank" rel="noopener noreferrer">View on Booksy</a></section>';
+    const note = houseCalls ? 'House calls only' : /after booking|upon booking/i.test(p.address || '')
+      ? 'Exact address shared after booking.' : 'Contact the stylist for the street address.';
+    return '<section><h2>Location</h2><p>'+escapeHTML(address || stylist.area)+'</p>'+
+      (address ? '<a href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(address)+'" target="_blank" rel="noopener noreferrer">Open in Maps</a>' : '<p>'+note+'</p>')+'</section>';
   }
   const [lat, lng] = stylist.point;
   const mapImage = stylist.area.toLowerCase().replaceAll(' ', '-');
@@ -418,7 +434,7 @@ function profile(s){
   page.innerHTML='<article class="profile"><div id="panel-overview" tabindex="-1">'+gallery+'</div><div class="profile-toolbar">'+
     '<a class="profile-back" href="#browse" aria-label="All stylists"><span aria-hidden="true"></span></a><h1>' + escapeHTML(s.name) + '</h1>'+
     '<div class="profile-actions">'+bookmark(s)+'<button class="profile-share" type="button" data-share="'+s.id+'" aria-label="Share profile"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v10h14V10h-2"/></svg></button></div></div>'+
-    '<div class="profile-heading"><div class="profile-facts">' + escapeHTML(s.area) + '</div><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(quickServices.find(([,value])=>value===service)?.[0]||service)+'</span>').join('')+'</div></div>'+
+    '<div class="profile-heading"><div class="profile-facts">' + escapeHTML(salonAddress(s) || partialLocation(s) || s.area) + '</div><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(quickServices.find(([,value])=>value===service)?.[0]||service)+'</span>').join('')+'</div></div>'+
     '<div class="profile-nav"><div class="profile-tabs" role="navigation" aria-label="Profile sections">'+profileTabs.map(([key,label])=>
       '<button type="button" id="tab-'+key+'" data-profile-tab="'+key+'" aria-controls="panel-'+key+'">'+label+'</button>'
     ).join('')+'</div></div>'+profileTabs.slice(1).map(([key])=>
