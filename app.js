@@ -142,8 +142,14 @@ function addStreetMap(target) {
 function initMap(){
   if(map || view==='list')return;
   if(!window.L){$('#map-error').hidden=false;return}
-  map=L.map('map',{minZoom:11,maxZoom:14,maxBounds:sampleMode ? laMapBounds : [[33.72,-118.68],[34.35,-118.04]],maxBoundsViscosity:1})
+  map=L.map('map',{minZoom:sampleMode?11:8,zoomSnap:sampleMode?1:0.25,maxZoom:14,maxBounds:sampleMode ? laMapBounds : [[33.72,-118.68],[34.35,-118.04]],maxBoundsViscosity:1})
     .setView(sampleMode ? [34.032,-118.348] : [33.95,-118.29], sampleMode ? 12 : 11);
+  if (!sampleMode) {
+    const points = stylists.map(s => s.point).filter(Boolean);
+    if (points.length) map.fitBounds(points, {
+      paddingTopLeft:[52,76], paddingBottomRight:[52,48], maxZoom:12, animate:false
+    });
+  }
   addStreetMap(map);
   layer=L.layerGroup().addTo(map);
   map.on('dragend zoomend',()=>{$('#area').hidden=false});
@@ -163,14 +169,44 @@ function renderBrowse(){
   if(map&&view!=='list'){
     map.invalidateSize({pan:false});
     layer.clearLayers();
+    // Separate shared area pins in screen pixels without changing their coordinates.
+    const groups = new Map();
+    for (const s of stylists) {
+      if (!s.point) continue;
+      const key = s.point.join(',');
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(s);
+    }
     results.forEach((s,i)=>{
       if (!s.point) return;
-      const marker=L.marker(s.point,{icon:L.divIcon({className:'stylist-marker',iconSize:[32,32],html:'<span class="pin '+(s.id===selected?'active':'')+'" style="display:grid;place-items:center">'+(i+1)+'</span>'}),title:s.name,alt:s.name}).addTo(layer);
+      const group = groups.get(s.point.join(','));
+      const offset = (group.indexOf(s) - (group.length - 1)/2) * 46;
+      const marker=L.marker(s.point,{stylistId:s.id,icon:L.divIcon({className:'stylist-marker',iconSize:[32,32],iconAnchor:[16-offset,16],html:'<span class="pin '+(s.id===selected?'active':'')+'" style="display:grid;place-items:center">'+(i+1)+'</span>'}),title:s.name+' • '+s.area+' (approximate)',alt:s.name}).addTo(layer);
       marker.on('click',()=>selectPin(s.id));
     });
     $('#map-preview').innerHTML=selected?card(results.find(s=>s.id===selected),true):'';
+    if (selected && !sampleMode) {
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.setAttribute('aria-label','Close stylist preview');
+      close.textContent = '×';
+      close.style.cssText = 'position:absolute;top:6px;right:6px;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:var(--paper);color:var(--ink);font-size:26px;line-height:1;z-index:3';
+      close.onclick = closePreview;
+      $('#map-preview .card').prepend(close);
+    }
   }
 }
+function closePreview(){
+  const id = selected;
+  selected = null;
+  renderBrowse();
+  layer.eachLayer(marker => {
+    if (marker.options.stylistId === id) marker.getElement()?.focus({preventScroll:true});
+  });
+}
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape' && selected && !sampleMode && !browse.hidden && view!=='list' && !document.querySelector('dialog[open]')) closePreview();
+});
 function selectPin(id){
   selected=id;
   renderBrowse();
@@ -473,7 +509,9 @@ async function loadDirectory() {
   if (!response.ok) throw new Error('Directory request failed');
   for (const {slug,profile:p} of await response.json()) {
     const area = p.area.trim().replace(/\s*,?\s+CA$/i,'');
-    const areaPoints = {inglewood:[33.961,-118.353],'long beach':[33.770,-118.194]};
+    const areaPoints = {inglewood:[33.961,-118.353],'long beach':[33.770,-118.194],glendale:[34.146,-118.255],
+      'studio city':[34.140,-118.388], 'los angeles / west adams / mid city':[34.039,-118.350],
+      'west adams':[34.032,-118.350], 'mid city':[34.049,-118.350]};
     const details = (p.services || []).filter(service => typeof service.name === 'string' && service.name.trim());
     const tags = [...new Set([...(p.tags || []).filter(tag => typeof tag === 'string'), ...details.map(service => service.name.trim())])];
     const photos = (p.photos || []).filter(src => typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(src)).map((src,index) => {
