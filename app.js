@@ -169,7 +169,7 @@ function cardTags(s){
 function card(s,preview=false){
   return '<article class="card'+(selected===s.id?' selected':'')+'" data-card="'+s.id+'">'+
     cardPortfolio(s,preview)+
-    '<div><h3><a href="#stylist/'+s.id+'">' + escapeHTML(s.name) + '</a></h3><p>' + escapeHTML(salonAddress(s) || partialLocation(s) || s.area) + '</p><div class="service-tags">'+cardTags(s)+'</div><div class="bar">'+
+    '<div><h3><a href="#stylist/'+s.id+'">' + escapeHTML(s.name) + '</a></h3><p>' + addressLink(s) + '</p><div class="service-tags">'+cardTags(s)+'</div><div class="bar">'+
     bookmark(s)+
     (preview?'<a href="#stylist/'+s.id+'">View profile</a>':'')+'</div></div></article>';
 }
@@ -394,16 +394,40 @@ function profileLinks(stylist){
   if(stylist.phone) links.push('<a href="tel:'+stylist.phone.replace(/[^+0-9]/g,'')+'"><span>Phone</span><span>'+stylist.phone+'</span></a>');
   return '<h2>Contact</h2><div class="contact-rows">'+links.join('')+'</div>';
 }
+function addressLink(s){
+  const address=salonAddress(s)||partialLocation(s);
+  if(!address)return escapeHTML(s.area);
+  return '<button type="button" class="address-link" aria-haspopup="dialog" data-maps="'+s.id+'">'+escapeHTML(address)+'</button>';
+}
+const mapChoice=document.createElement('dialog');
+mapChoice.id='map-choice';
+mapChoice.setAttribute('aria-labelledby','map-choice-title');
+document.body.append(mapChoice);
+function chooseMaps(s){
+  const partial=partialLocation(s);
+  const address=salonAddress(s)||partial;
+  if(!address)return;
+  const q=encodeURIComponent(address);
+  mapChoice.innerHTML='<h2 id="map-choice-title">Open in Maps</h2><p>'+escapeHTML(address)+'</p>'+
+    (partial?'<p>Street only. Contact the salon for the building number.</p>':'')+
+    '<a href="https://maps.apple.com/?q='+q+'" target="_blank" rel="noopener noreferrer">Apple Maps</a>'+
+    '<a href="https://www.google.com/maps/search/?api=1&amp;query='+q+'" target="_blank" rel="noopener noreferrer">Google Maps</a>'+
+    '<button type="button" data-close>Cancel</button>';
+  mapChoice.showModal();
+}
+mapChoice.addEventListener('click',event=>{
+  if(event.target.closest('a'))mapChoice.close();
+});
 function profileLocation(stylist){
   if (!sampleMode) {
     const p = stylist.publicProfile;
     const houseCalls = p.locationType === 'house-calls';
     const address = salonAddress(stylist);
-    if (partialLocation(stylist)) return '<section><h2>Location</h2><p>'+escapeHTML(partialLocation(stylist))+'</p><p>Contact the salon for the building number.</p><a href="https://booksy.com/en-us/757930_angels-beauty-lounge_hair-salon_119306_inglewood" target="_blank" rel="noopener noreferrer">View on Booksy</a></section>';
+    if (partialLocation(stylist)) return '<section><h2>Location</h2><p>'+addressLink(stylist)+'</p><p>Contact the salon for the building number.</p><a href="https://booksy.com/en-us/757930_angels-beauty-lounge_hair-salon_119306_inglewood" target="_blank" rel="noopener noreferrer">View on Booksy</a></section>';
     const note = houseCalls ? 'House calls only' : /after booking|upon booking/i.test(p.address || '')
       ? 'Exact address shared after booking.' : 'Contact the stylist for the street address.';
-    return '<section><h2>Location</h2><p>'+escapeHTML(address || stylist.area)+'</p>'+
-      (address ? '<a href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(address)+'" target="_blank" rel="noopener noreferrer">Open in Maps</a>' : '<p>'+note+'</p>')+'</section>';
+    return '<section><h2>Location</h2><p>'+addressLink(stylist)+'</p>'+
+      (address ? '' : '<p>'+note+'</p>')+'</section>';
   }
   const [lat, lng] = stylist.point;
   const mapImage = stylist.area.toLowerCase().replaceAll(' ', '-');
@@ -474,10 +498,10 @@ function profile(s){
     business:'<h2>About the stylist</h2><p>'+(profileDemo ? 'I’m Nia, a West Adams stylist specializing in cuts for curls and coils. I shape hair around how you wear it day to day, whether that’s a wash n go or a stretched style. I’ll walk you through the products and techniques we use so you can recreate the look at home.' : sampleMode ? businessNotes[s.id] : escapeHTML(s.publicProfile.bio || 'No bio provided.'))+'</p>',
     contact:profileLinks(s)
   };
-  page.innerHTML='<article class="profile"><div id="panel-overview" tabindex="-1">'+gallery+'</div><div class="profile-toolbar">'+
-    '<a class="profile-back" href="#browse" aria-label="All stylists"><span aria-hidden="true"></span></a><h1>' + escapeHTML(s.name) + '</h1>'+
+  page.innerHTML='<article class="profile"><div id="panel-overview" tabindex="-1"><a class="profile-back" href="#browse" aria-label="All stylists"><span aria-hidden="true"></span></a>'+gallery+'</div><div class="profile-toolbar">'+
+    '<h1>' + escapeHTML(s.name) + '</h1>'+
     '<div class="profile-actions">'+bookmark(s)+'<button class="profile-share" type="button" data-share="'+s.id+'" aria-label="Share profile"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v10h14V10h-2"/></svg></button></div></div>'+
-    '<div class="profile-heading"><div class="profile-facts">' + escapeHTML(salonAddress(s) || partialLocation(s) || s.area) + '</div><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(quickServices.find(([,value])=>value===service)?.[0]||service)+'</span>').join('')+'</div></div>'+
+    '<div class="profile-heading"><div class="profile-facts">' + addressLink(s) + '</div><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(quickServices.find(([,value])=>value===service)?.[0]||service)+'</span>').join('')+'</div></div>'+
     bookingAction(s)+
     '<div class="profile-nav"><div class="profile-tabs" role="navigation" aria-label="Profile sections">'+profileTabs.map(([key,label])=>
       '<button type="button" id="tab-'+key+'" data-profile-tab="'+key+'" aria-controls="panel-'+key+'">'+label+'</button>'
@@ -491,6 +515,7 @@ let activeRoute='';
 function route(){
   const hash=location.hash.slice(1)||'browse';
   if(activeRoute==='browse'&&hash!=='browse'){scroll=window.scrollY;listScroll=$('#results').scrollTop}
+  if(mapChoice.open)mapChoice.close();
   activeRoute=hash;
   browse.hidden=hash!=='browse';page.hidden=!browse.hidden;
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+(hash.startsWith('stylist/')||hash.startsWith('booking/')||hash.startsWith('link/')?'browse':hash)?'page':'false'));
@@ -547,6 +572,7 @@ document.addEventListener('scroll', event => {
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
+  if(d.maps){chooseMaps(stylists.find(s=>s.id===d.maps));return}
   if(d.profileTab){scrollToProfileSection(d.profileTab);return}
   if(d.share){shareProfile(stylists.find(stylist=>stylist.id===d.share));return}
   if (d.galleryIndex !== undefined || d.galleryStep) {
