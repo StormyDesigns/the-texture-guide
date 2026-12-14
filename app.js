@@ -131,7 +131,54 @@ function empty(){
 }
 // Bounds returned by the USGS Topo export, converted from Web Mercator.
 const laMapBounds = [[33.81,-118.67176963711744],[34.31,-118.06823036288249]];
-function addStreetMap(target) {
+async function addStreetMap(target) {
+  if (sampleMode) return addFallbackMap(target);
+  const base = document.createElement('div');
+  base.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
+  target.getContainer().prepend(base);
+  let gl, timer, sync;
+  function fallback() {
+    if (!base.isConnected) return;
+    clearTimeout(timer);
+    if (sync) target.off('move resize',sync);
+    base.remove();
+    gl?.remove();
+    addFallbackMap(target);
+  }
+  try {
+    timer = setTimeout(fallback,12000);
+    const [style] = await Promise.all([
+      fetch('https://tiles.openfreemap.org/styles/positron').then(r=>r.json()),
+      new Promise((resolve,reject)=>{
+        const script = document.createElement('script');
+        script.src='https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js';
+        script.crossOrigin='anonymous';
+        script.integrity='sha384-1qC0PnXk2fgMDybOtZF1ui4LM5Sxm7o0TbEkwfxTTVdlZvuNENNGCKUub7d644HP';
+        script.onload=resolve;
+        script.onerror=reject;
+        document.head.append(script);
+      })
+    ]);
+    if (!base.isConnected) return;
+    style.layers = style.layers.filter(l =>
+      !/^(building|railway|aeroway|airport|highway_path|highway-name|highway-shield|road_shield|label_other|water.*label)/.test(l.id));
+    const camera = () => {
+      const {lat,lng} = target.getCenter();
+      return {center:[lng,lat],zoom:target.getZoom()-1};
+    };
+    gl = new maplibregl.Map({container:base,style,...camera(),interactive:false,attributionControl:false});
+    sync = e => {
+      if (e.type==='resize') gl.resize();
+      gl.jumpTo(camera());
+    };
+    target.on('move resize',sync);
+    gl.once('load',()=>{
+      clearTimeout(timer);
+      target.attributionControl.addAttribution('<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
+    });
+  } catch { fallback(); }
+}
+function addFallbackMap(target) {
   L.imageOverlay('/la-map-detail.webp',laMapBounds,{attribution:'USGS The National Map'}).addTo(target);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     detectRetina:true,
@@ -142,7 +189,7 @@ function addStreetMap(target) {
 function initMap(){
   if(map || view==='list')return;
   if(!window.L){$('#map-error').hidden=false;return}
-  map=L.map('map',{minZoom:sampleMode?11:8,zoomSnap:sampleMode?1:0.25,maxZoom:14,maxBounds:sampleMode ? laMapBounds : [[33.72,-118.68],[34.35,-118.04]],maxBoundsViscosity:1})
+  map=L.map('map',{zoomAnimation:sampleMode,markerZoomAnimation:sampleMode,minZoom:sampleMode?11:8,zoomSnap:sampleMode?1:0.25,maxZoom:14,maxBounds:sampleMode ? laMapBounds : [[33.72,-118.68],[34.35,-118.04]],maxBoundsViscosity:1})
     .setView(sampleMode ? [34.032,-118.348] : [33.95,-118.29], sampleMode ? 12 : 11);
   if (!sampleMode) {
     const points = stylists.map(s => s.point).filter(Boolean);
