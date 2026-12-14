@@ -42,15 +42,25 @@ function escape(value = '') {
     ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[character]);
 }
 
-function link(value) {
+function publicLink(value, field) {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  const raw = field === 'instagram' ? value.trim().replace(/^www\.instagram\//i,'www.instagram.com/') : value.trim();
+  const social = field === 'instagram' ? 'https://www.instagram.com/' : field === 'tiktok' ? 'https://www.tiktok.com/@' : '';
+  const candidate = social && /^@?[a-z0-9_.]+$/i.test(raw) && (raw.startsWith('@') || !raw.includes('.'))
+    ? social + raw.replace(/^@/,'') : /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : 'https://' + raw;
   try {
-    const raw = (value || '').trim();
-    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : 'https://' + raw);
-    if (!url.hostname.includes('.')) return '';
-    return ['https:', 'http:'].includes(url.protocol) ? escape(url.href) : '';
-  } catch {
-    return '';
-  }
+    const url = new URL(candidate);
+    return ['http:','https:'].includes(url.protocol) && url.hostname.includes('.') && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+function salonAddress(s){
+  const p=s.publicProfile;
+  if (!p || p.locationType==='house-calls') return '';
+  const address=String(p.address || '').trim();
+  if (!/^\d+\s+\S/.test(address) || /after booking|upon booking/i.test(address)) return '';
+  if (!address.toLowerCase().includes(s.area.toLowerCase()) && !/\b(CA|California)\b/i.test(address))
+    return address+', '+s.area+', CA';
+  return address.replace(/\bca\b/ig,'CA').replace(/\b[a-z]/g,c=>c.toUpperCase());
 }
 
 for (const field of fields) form.elements[field].value = listing[field] || '';
@@ -102,20 +112,24 @@ function renderPreview() {
     <button type="button" class="studio-next" data-preview-photo="1" aria-label="Next photo">›</button>
     <span class="studio-photo-count" role="status">${activePreviewPhoto + 1} / ${orderedPhotos.length}</span>` : ''}
   </div>` : '';
-  const contact = [['booking','Booking'], ['website','Website'], ['instagram','Instagram'], ['tiktok','TikTok'], ['phone','Phone']]
+  const contact = [['booking','Book an appointment'], ['website','Website'], ['instagram','Instagram'], ['tiktok','TikTok'], ['phone','Phone']]
     .filter(([field]) => listing[field]?.trim())
     .map(([field,label]) => {
       const value = listing[field].trim();
       const phone = value.replace(/[^+\d]/g, '');
       const href = field === 'phone'
         ? (/^\+?[\d\s().-]+$/.test(value) && /^\+?\d{7,15}$/.test(phone) ? 'tel:' + phone : '')
-        : link(value);
-      const text = escape(value);
-      return `<div class="preview-contact-row"><dt>${label}</dt><dd>${href ? `<a href="${href}">${text}</a>` : text}</dd></div>`;
+        : publicLink(value,field);
+      if (!href) return '';
+      if (field === 'phone') return `<a href="${href}"><span>Phone</span><span>${escape(value)}</span></a>`;
+      return `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer"><span style="text-decoration:underline;text-underline-offset:3px">${label}</span><span aria-hidden="true" style="text-decoration:none;font-size:1.15em">↗</span></a>`;
     }).join('');
   const enteredServices = listing.services.filter(service => service.name.trim() || service.description.trim() || service.extras.trim());
   const houseCalls = listing.locationType === 'house-calls';
-  const location = houseCalls ? ['House calls only', listing.area].filter(Boolean) : [listing.area, listing.address].filter(Boolean);
+  const area = (listing.area || '').trim().replace(/\s*,?\s+CA$/i,'');
+  const address = salonAddress({publicProfile:listing,area});
+  const note = houseCalls ? 'House calls only' : /after booking|upon booking/i.test(listing.address || '')
+    ? 'Exact address shared after booking.' : 'Contact the stylist for the street address.';
   const gallery = orderedPhotos.map(photo => {
     const service = listing.services.find(item => item.id === photo.service);
     return `<figure><img src="${escape(photo.src)}" alt="Portfolio photo">${service?.name ? `<figcaption>${escape(service.name)}</figcaption>` : ''}</figure>`;
@@ -127,14 +141,16 @@ function renderPreview() {
       ${service.description ? `<p>${escape(service.description)}</p>` : ''}
       ${service.extras ? `<p><strong>Add-ons</strong><br>${escape(service.extras)}</p>` : ''}
     </details>`).join('') || '<p>Add a service to preview it here.</p>',
-    Location: location.length ? `<p>${location.map(escape).join(' · ')}</p>` : '<p>Add a neighborhood to preview your location.</p>',
+    Location: address
+      ? `<p>${escape(address)}</p><a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(address)}" target="_blank" rel="noopener noreferrer">Open in Maps</a>`
+      : area || houseCalls ? `<p>${escape(area)}</p><p>${note}</p>` : '<p>Add a neighborhood to preview your location.</p>',
     About: listing.bio ? `<p>${escape(listing.bio)}</p>` : '<p>Add a bio to preview it here.</p>',
-    Contact: contact ? `<dl>${contact}</dl>` : '<p>Add booking or contact details to preview them here.</p>'
+    Contact: contact ? `<div class="contact-rows">${contact}</div>` : '<p>Add booking or contact details to preview them here.</p>'
   };
   preview.innerHTML = `
     ${carousel}
     <h3>${escape(listing.name || 'Your listing')}</h3>
-    ${houseCalls || listing.area ? `<p>${[houseCalls ? 'House calls only' : '', listing.area].filter(Boolean).map(escape).join(' · ')}</p>` : ''}
+    ${houseCalls || address || area ? `<p>${[houseCalls ? 'House calls only' : '', address || area].filter(Boolean).map(escape).join(' · ')}</p>` : ''}
     <div class="service-tags">${quickServices.filter(([,value]) => listing.serviceTags.includes(value)).map(([label]) => `<span class="tag">${escape(label)}</span>`).join('')}</div>
     <div class="profile-tabs" role="tablist" aria-label="Client profile">
       ${Object.keys(panels).map(label => `<button type="button" role="tab" id="studio-tab-${label}" aria-controls="studio-panel-${label}" aria-selected="${label === activePreviewTab}" tabindex="${label === activePreviewTab ? 0 : -1}">${label}</button>`).join('')}
