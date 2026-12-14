@@ -332,7 +332,7 @@ function serviceMenu(stylist){
 }
 function publicLink(value, field) {
   if (typeof value !== 'string' || !value.trim()) return '';
-  const raw = value.trim();
+  const raw = field === 'instagram' ? value.trim().replace(/^www\.instagram\//i,'www.instagram.com/') : value.trim();
   const social = field === 'instagram' ? 'https://www.instagram.com/' : field === 'tiktok' ? 'https://www.tiktok.com/@' : '';
   const candidate = social && /^@?[a-z0-9_.]+$/i.test(raw) && (raw.startsWith('@') || !raw.includes('.'))
     ? social + raw.replace(/^@/,'') : /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : 'https://' + raw;
@@ -345,7 +345,7 @@ function profileLinks(stylist){
   if (!sampleMode) {
     const links = [['booking','Book an appointment'],['website','Website'],['instagram','Instagram'],['tiktok','TikTok']].map(([field,label]) => {
       const href = publicLink(stylist.publicProfile[field], field);
-      return href ? '<a href="'+escapeHTML(href)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>' : '';
+      return href ? '<a href="'+escapeHTML(href)+'" target="_blank" rel="noopener noreferrer"><span style="text-decoration:underline;text-underline-offset:3px">'+label+'</span><span aria-hidden="true" style="text-decoration:none;font-size:1.15em">↗</span></a>' : '';
     });
     const phone = stylist.phone.replace(/[^+0-9]/g,'');
     if (phone) links.push('<a href="tel:'+phone+'"><span>Phone</span><span>'+escapeHTML(stylist.phone)+'</span></a>');
