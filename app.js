@@ -34,9 +34,35 @@ const wide = matchMedia('(min-width: 781px)');
 let mobileView = 'list';
 let view = wide.matches ? 'split' : mobileView;
 const norm = value => value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+// Search the same service vocabulary used by the quick filters.
+const aliases = {
+  'Weave installs':['sew in','sewin','sew ins','sewins','weaves'],
+  'Loc retwists':['locs','locks','dreadlocks','retwist'],
+  'Wash n go':['wash and go','wash go','washngo'],
+  'Blow-out':['blowout','blow dry','blowdry'],
+  'Curly cuts':['curly haircut','curl cut'],
+  'Silk press':['silkpress','silk presses'],
+  'Two-strand twists':['twists','two strand twist']
+};
+function oneEdit(a,b){
+  if(a===b)return true;
+  if(a.length<5 || b.length<5 || Math.abs(a.length-b.length)>1)return false;
+  let i=0;
+  while(i<a.length && a[i]===b[i])i++;
+  if(a.length!==b.length)return a.length>b.length ? a.slice(i+1)===b.slice(i) : b.slice(i+1)===a.slice(i);
+  return a.slice(i+1)===b.slice(i+1) ||
+    (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+}
+function searchMatch(s){
+  const words=norm(query.value).split(' ').filter(Boolean);
+  const names=services(s);
+  const phrases=names.flatMap(name=>[name,...(Object.hasOwn(aliases,name)?aliases[name]:[])]);
+  const haystack=norm([s.name,s.area,regionFor(s.area),...phrases,s.terms,...s.hair].join(' '));
+  const tokens=haystack.split(' ');
+  return words.every(word=>tokens.some(token=>token.startsWith(word)||oneEdit(word,token)));
+}
 function matches(s){
-  const haystack = norm([s.name,s.area,regionFor(s.area),...services(s),s.terms,...s.hair].join(' '));
-  return norm(query.value).split(' ').every(word=>haystack.includes(word)) &&
+  return searchMatch(s) &&
     Object.entries(filters).every(([key,value])=>!value || (key==='hair'?s.hair.includes(value):key==='service'?services(s).includes(value):s.area===value||regionFor(s.area)===value)) &&
     (!bounds || (s.point && bounds.contains(s.point)));
 }
@@ -65,12 +91,13 @@ if (profileDemo) {
   const sample = stylists.find(stylist => stylist.id === 'nia');
   sample.prep = 'New clients start with a short consultation. Tell me how you usually style your hair and what you’d like to change.';
   const portraits = [
-    ['/launch-assets/curly-portrait.webp', 'Natural curls portrait'],
-    ['/launch-assets/natural.jpg', 'Natural hair outdoors'],
-    ['/launch-assets/coils.jpg', 'Natural hair close-up']
+    ['https://images.pexels.com/photos/9256011/pexels-photo-9256011.jpeg?auto=compress&cs=tinysrgb&w=600', 'Natural curls portrait'],
+    ['https://images.pexels.com/photos/17464928/pexels-photo-17464928.jpeg?auto=compress&cs=tinysrgb&w=600', 'Natural hair outdoors'],
+    ['https://images.pexels.com/photos/18920886/pexels-photo-18920886.jpeg?auto=compress&cs=tinysrgb&w=600', 'Natural hair close-up']
   ];
-  photoCatalog.locs = {src:'/launch-assets/braids.jpg', caption:'Illustrative braided style'};
+  photoCatalog.locs = {src:'https://images.pexels.com/photos/4972222/pexels-photo-4972222.jpeg?auto=compress&cs=tinysrgb&w=600', caption:'Illustrative loc style'};
   photoCatalog.braids = photoCatalog.locs;
+  photoCatalog.wash = {src:'https://images.pexels.com/photos/14296197/pexels-photo-14296197.jpeg?auto=compress&cs=tinysrgb&w=600',caption:'Illustrative curls'};
   sample.photos = portraits.map(([src, caption], index) => {
     const id = 'profile-demo-' + index;
     photoCatalog[id] = {src, caption};
@@ -133,10 +160,16 @@ function salonAddress(s){
     return address+', '+s.area+', CA';
   return address.replace(/\bca\b/ig,'CA').replace(/\b[a-z]/g,c=>c.toUpperCase());
 }
+function cardTags(s){
+  const tags=services(s);
+  const shown=tags.slice(0,3);
+  return shown.map(service=>'<span class="tag">'+escapeHTML(sampleMode?service:quickServices.find(([,v])=>v===service)?.[0]||service)+'</span>').join('')+
+    (tags.length>shown.length?'<a class="more-services" href="#stylist/'+s.id+'" aria-label="View all services for '+escapeHTML(s.name)+'">+'+(tags.length-shown.length)+' more</a>':'');
+}
 function card(s,preview=false){
   return '<article class="card'+(selected===s.id?' selected':'')+'" data-card="'+s.id+'">'+
     cardPortfolio(s,preview)+
-    '<div><h3><a href="#stylist/'+s.id+'">' + escapeHTML(s.name) + '</a></h3><p>' + escapeHTML(salonAddress(s) || partialLocation(s) || s.area) + '</p><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(service)+'</span>').join('')+'</div><div class="bar">'+
+    '<div><h3><a href="#stylist/'+s.id+'">' + escapeHTML(s.name) + '</a></h3><p>' + escapeHTML(salonAddress(s) || partialLocation(s) || s.area) + '</p><div class="service-tags">'+cardTags(s)+'</div><div class="bar">'+
     bookmark(s)+
     (preview?'<a href="#stylist/'+s.id+'">View profile</a>':'')+'</div></div></article>';
 }
@@ -316,11 +349,14 @@ const businessNotes = {
 };
 function serviceMenu(stylist){
   if (!sampleMode) {
-    return stylist.details.map(({name,description,extras}) =>
+    return services(stylist).map(service=>{
+      const {name,description,extras}=stylist.details.find(item=>item.name===service)||{name:service};
+      if(!description && !extras)return '<p class="service-row">'+escapeHTML(quickServices.find(([,v])=>v===name)?.[0]||name)+'</p>';
+      return (
       '<details class="service-detail"><summary>'+escapeHTML(name)+'</summary>'+
       (description ? '<p>'+escapeHTML(description)+'</p>' : '')+
-      (extras ? '<p><strong>Add-ons</strong><br>'+escapeHTML(extras)+'</p>' : '')+'</details>'
-    ).join('');
+      (extras ? '<p><strong>Add-ons</strong><br>'+escapeHTML(extras)+'</p>' : '')+'</details>');
+    }).join('');
   }
   return services(stylist).map((name, index) => {
     const [description, included, prep] = serviceDetails[name];
@@ -418,6 +454,13 @@ function syncProfileNavigation(){
   markProfileSection(active);
 }
 window.addEventListener('scroll',syncProfileNavigation,{passive:true});
+function bookingAction(s){
+  if(sampleMode)return profileDemo?'<a class="primary book-now" href="#booking/'+s.id+'">Book an appointment</a>':'';
+  const url=publicLink(s.publicProfile.booking,'booking');
+  if(url)return '<a class="primary book-now" href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Book an appointment <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>';
+  const phone=s.phone.replace(/[^+0-9]/g,'');
+  return /^\+?\d{7,15}$/.test(phone)?'<a class="primary book-now" href="tel:'+phone+'">Call to book</a>':'';
+}
 function profile(s){
   const photos = portfolioPhotos(s);
   const gallery = photos.length
@@ -435,6 +478,7 @@ function profile(s){
     '<a class="profile-back" href="#browse" aria-label="All stylists"><span aria-hidden="true"></span></a><h1>' + escapeHTML(s.name) + '</h1>'+
     '<div class="profile-actions">'+bookmark(s)+'<button class="profile-share" type="button" data-share="'+s.id+'" aria-label="Share profile"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v10h14V10h-2"/></svg></button></div></div>'+
     '<div class="profile-heading"><div class="profile-facts">' + escapeHTML(salonAddress(s) || partialLocation(s) || s.area) + '</div><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(quickServices.find(([,value])=>value===service)?.[0]||service)+'</span>').join('')+'</div></div>'+
+    bookingAction(s)+
     '<div class="profile-nav"><div class="profile-tabs" role="navigation" aria-label="Profile sections">'+profileTabs.map(([key,label])=>
       '<button type="button" id="tab-'+key+'" data-profile-tab="'+key+'" aria-controls="panel-'+key+'">'+label+'</button>'
     ).join('')+'</div></div>'+profileTabs.slice(1).map(([key])=>
@@ -562,6 +606,24 @@ $('.viewer-controls').addEventListener('click',event=>{
   const step=event.target.closest('[data-photo-step]');
   if(step)viewerTrack.scrollBy({left:Number(step.dataset.photoStep)*viewerTrack.clientWidth});
 });
+// Apply editorial corrections only to matching public copy. Keep submissions intact.
+const copyEdits = new Map([
+  ['Luxe Color + Highlughts','Luxe Color + Highlights'],
+  ['Silk Press','Silk press'],
+  ['Smoothing Treatment','Smoothing treatment'],
+  ['Quick Weave','Quick weave'],
+  ['Two strand twists','Two-strand twists'],
+  ['wash blow dry trim deep condition','Wash, blow-dry, trim, and deep conditioning.'],
+  ['Shampoo + conditioner + treatment + trim + Corn row, Mini twist, finger coils, flexi rod set','Shampoo, conditioner, treatment, and trim, plus cornrows, mini twists, finger coils, or a flexi-rod set.'],
+  ['Full head color + highlights','Full-head color and highlights'],
+  ['Doublecrown Beauty is your beauty destination for braids, Locs, Sew-in and Up-do’s. We are located in Glendale ca and  Los Angeles surroundings.','Doublecrown Beauty is your beauty destination for braids, locs, sew-ins, and updos. We’re based in Glendale, CA, and serve the surrounding Los Angeles area.'],
+  ['441 w Colorado st glendale ca 91204','441 W Colorado St, Glendale, CA 91204'],
+  ['415 West Manchester blvd #104 Inglewood Ca 90301','415 West Manchester Blvd #104, Inglewood, CA 90301']
+]);
+function edited(value){
+  const text=typeof value==='string'?value.trim():'';
+  return copyEdits.get(text)||text;
+}
 async function loadDirectory() {
   if (sampleMode) return;
   const endpoint = 'https://vtjhmxihlzvyetrfngpq.supabase.co/rest/v1/rpc/texture_guide_directory';
@@ -571,12 +633,14 @@ async function loadDirectory() {
   }, body:'{}', signal:AbortSignal.timeout(12000)});
   if (!response.ok) throw new Error('Directory request failed');
   for (const {slug,profile:p} of await response.json()) {
+    p.bio=edited(p.bio);
+    p.address=edited(p.address);
     const area = p.area.trim().replace(/\s*,?\s+CA$/i,'');
     const areaPoints = {inglewood:[33.961,-118.353],'long beach':[33.770,-118.194],glendale:[34.146,-118.255],
       'studio city':[34.140,-118.388], 'los angeles / west adams / mid city':[34.039,-118.350],
       'west adams':[34.032,-118.350], 'mid city':[34.049,-118.350]};
-    const details = (p.services || []).filter(service => typeof service.name === 'string' && service.name.trim());
-    const tags = [...new Set([...(p.tags || []).filter(tag => typeof tag === 'string'), ...details.map(service => service.name.trim())])];
+    const details = (p.services || []).filter(service => typeof service.name === 'string' && service.name.trim()).map(item=>({name:edited(item.name),description:edited(item.description),extras:edited(item.extras)}));
+    const tags = [...new Set([...(p.tags || []).filter(tag => typeof tag === 'string').map(edited), ...details.map(service => service.name.trim())])];
     const photos = (p.photos || []).filter(src => typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(src)).map((src,index) => {
       const id = slug + '-' + index;
       photoCatalog[id] = {src,caption:'Portfolio photo '+(index+1)};
