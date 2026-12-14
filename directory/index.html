@@ -16,6 +16,24 @@
  .profile .book-now{width:fit-content;padding-inline:1.4rem}
 }
 </style>
+<style>
+#panel-overview{position:relative}
+#panel-overview .profile-back{width:44px;height:44px;background:var(--paper);margin-bottom:.75rem}
+#panel-overview:has(.profile-mosaic) .profile-back{position:absolute;top:10px;left:10px;z-index:2;box-shadow:0 1px 5px #28132138}
+.profile .profile-actions button{width:44px;height:44px;border:1px solid var(--control-border);background:#fffaf2}
+.profile .profile-actions button:hover,.profile .profile-actions button[aria-pressed=true]{background:var(--gold)}
+.profile .profile-actions .bookmark::before{display:none}
+.profile .profile-actions svg{width:22px;height:22px}
+.profile .profile-heading{margin:.6rem 0 0}
+.profile .profile-heading .service-tags{padding:1.2rem 0;gap:.42rem}
+.profile .profile-heading + .book-now{margin-top:0}
+button.address-link{display:inline;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:0;line-height:1.55;white-space:normal;overflow-wrap:anywhere}
+#map-choice{max-width:min(90vw,380px);padding:1.4rem}
+#map-choice h2{margin:0}
+#map-choice a,#map-choice button{display:block;width:100%;padding:.8rem;text-align:center;margin-top:.65rem;border:1px solid var(--control-border);border-radius:.6rem}
+#map-choice a{background:var(--ink);color:var(--paper);text-decoration:none;font-weight:600}
+#map-choice::backdrop{background:#21101f77}
+</style>
 <header><a class="brand" href="#browse">The Texture Guide</a><button id="site-menu" type="button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog" aria-controls="mobile-menu">☰</button><nav id="main-nav" aria-label="Main navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></header><dialog id="mobile-menu" aria-labelledby="mobile-menu-title"><div class="drawer-heading"><h2 id="mobile-menu-title">Menu</h2><button type="button" data-close autofocus>Close</button></div><nav aria-label="Mobile navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></dialog>
 <main><section id="browse"><div class="browse-hero"><div class="intro"><h1>Find your LA hairstylist.</h1></div>
 <form class="toolbar" id="stylist-search" role="search"><label><input aria-label="Search stylists" id="query" type="search" placeholder="Service, stylist, or neighborhood"></label><button class="primary" type="submit">Search</button></form>
@@ -27,4 +45,4 @@
 <dialog id="recommend-dialog"><form id="recommend-form"><div class="bar"><h2>Recommend a stylist</h2><button type="button" data-close>Close</button></div><p>Preview submissions stay in this browser.</p><label>Stylist or salon name<input name="name" required></label><label>Public website, social, or booking link<input name="link" type="url" required></label><label>Service<input name="service"></label><label>Neighborhood<input name="neighborhood"></label><button class="primary">Save recommendation</button></form></dialog>
 <dialog id="gallery-dialog" aria-labelledby="gallery-title"><div class="gallery-header"><h2 id="gallery-title">Portfolio photos</h2><button data-close autofocus>Close</button></div><div class="gallery-grid"></div></dialog>
 <dialog id="photo-dialog" aria-label="Enlarged portfolio photo"><div class="viewer-bar"><strong>Portfolio photos</strong><button data-close autofocus>Close</button></div><div class="viewer-track" tabindex="0" aria-label="Swipe through portfolio photos"></div><div class="viewer-controls"><button data-photo-step="-1" aria-label="Previous photo">‹</button><span aria-live="polite"></span><button data-photo-step="1" aria-label="Next photo">›</button></div></dialog><div id="toast" role="status"></div>
-<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=portfolio-6"></script></html>
+<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=profile-maps-7"></script></html>
