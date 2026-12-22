@@ -73,7 +73,7 @@ function bookmarkLabel(s){
 function bookmark(s){
   return '<button class="bookmark" data-save="'+s.id+'" aria-label="'+escapeHTML(bookmarkLabel(s))+'" aria-pressed="'+saved.includes(s.id)+'">'+bookmarkIcon+'</button>';
 }
-$('#quick-services').innerHTML = quickServices.map(([label, service]) =>
+if ($('#quick-services')) $('#quick-services').innerHTML = quickServices.map(([label, service]) =>
   '<button type="button" data-quick="'+service+'" aria-pressed="false">'+
   '<span>'+label+'</span></button>'
 ).join('');
@@ -248,7 +248,24 @@ function initMap(){
   layer=L.layerGroup().addTo(map);
   map.on('dragend zoomend',()=>{$('#area').hidden=false});
 }
+const inlineFilters = document.querySelectorAll('#stylist-search select');
+inlineFilters.forEach(select => {
+  select.onchange = () => {
+    filters[select.name] = select.value;
+    renderBrowse();
+  };
+});
+
 function renderBrowse(){
+  const choices = filterChoices();
+  inlineFilters.forEach(select => {
+    const key = select.name;
+    if (select.options.length === 1) {
+      choices[key].forEach(value => select.add(new Option(value, value)));
+    }
+    select.value = filters[key] || '';
+    select.classList.toggle('applied', !!filters[key]);
+  });
   $('#layout').className=view;
   document.querySelectorAll('[data-quick]').forEach(button =>
     button.setAttribute('aria-pressed', button.dataset.quick === filters.service)
