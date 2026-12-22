@@ -13,7 +13,7 @@ const stylists = sampleMode ? [
 ] : [];
 const $ = selector => document.querySelector(selector);
 const browse = $('#browse'), page = $('#page'), query = $('#query');
-const groups = {service:'Service',area:'Area or neighborhood',hair:'Hair treatment'};
+const groups = {service:'Service',area:'Area or neighborhood'};
 const services = s => [s.service, ...(s.otherServices || [])].filter(Boolean);
 const regions = {
   'The Valley':['North Hollywood','Studio City','Sherman Oaks','Van Nuys','Encino','Woodland Hills'],
@@ -26,7 +26,7 @@ const regions = {
   'Northeast LA':['Highland Park','Eagle Rock','Glassell Park']
 };
 const regionFor = area => Object.keys(regions).find(region => regions[region].includes(area));
-function filterChoices(){return {service:[...new Set(stylists.flatMap(services))],area:[...new Set([...Object.keys(regions),...Object.values(regions).flat(),...stylists.map(s=>s.area)])],hair:[...new Set(stylists.flatMap(s=>s.hair))]};}
+function filterChoices(){return {service:[...new Set(stylists.flatMap(services))],area:[...new Set([...Object.keys(regions),...Object.values(regions).flat(),...stylists.map(s=>s.area)])]};}
 const read = key => {try{return JSON.parse(localStorage.getItem(key)) || []}catch{return []}};
 const write = (key,value) => {try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
 let saved = read('hair-guide-saved'), filters = {}, bounds, selected, map, layer, scroll = 0, listScroll = 0, toastTimer;
@@ -63,7 +63,7 @@ function searchMatch(s){
 }
 function matches(s){
   return searchMatch(s) &&
-    Object.entries(filters).every(([key,value])=>!value || (key==='hair'?s.hair.includes(value):key==='service'?services(s).includes(value):s.area===value||regionFor(s.area)===value)) &&
+    Object.entries(filters).every(([key,value])=>!value || (key==='service'?services(s).includes(value):s.area===value||regionFor(s.area)===value)) &&
     (!bounds || (s.point && bounds.contains(s.point)));
 }
 const bookmarkIcon = '<svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg>';
