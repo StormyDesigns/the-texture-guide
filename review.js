@@ -102,7 +102,7 @@ function submissionCard(row, sample = false) {
 
   const profile = document.createElement('div');
   const locationType = { 'house-calls':'House calls only', '':'Studio or salon' }[listing.locationType] ?? listing.locationType;
-  const location = fields([['Neighborhood', listing.area], ['Appointment location', locationType], ['Address', listing.address]]);
+  const location = fields([['Neighborhood', listing.area], ['Appointment location', locationType], ['Address', listing.address], ['Starting price (USD)', listing.startingPrice], ['New clients', listing.clientStatus==='open'?'Accepting new clients':listing.clientStatus==='closed'?'Existing clients only':'']]);
   if (location.childElementCount) profile.append(location);
   if (typeof listing.bio === 'string' && listing.bio.trim()) {
     profile.append(element('h4', 'About the stylist'), element('p', listing.bio));

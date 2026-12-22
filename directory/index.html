@@ -13,7 +13,7 @@
 #stylist-search select.applied{background:var(--gold)}
 #chips:empty{display:none}
 @media(min-width:900px){
-  #stylist-search select{display:block;width:17%;max-width:14rem;text-overflow:ellipsis}
+  #stylist-search select{display:block;width:29%;max-width:none;text-overflow:ellipsis}
   #stylist-search #filters{display:none}
   #chips :is([data-chip=service],[data-chip=area]){display:none}
   #chips:not(:has([data-chip=bounds])){display:none}
@@ -40,7 +40,7 @@
  #results .card-photo-dots{max-width:96%;overflow-x:auto;scrollbar-width:none}
  #results .card-photo-dots button{min-width:16px;flex:1 1 24px;min-height:24px}
  #results .card{padding-inline:.65rem}
- #results .card:has(.card-portfolio){grid-template-columns:minmax(0,min(36%,200px)) minmax(0,1fr);gap:1rem}
+ #results .card:has(.card-portfolio){grid-template-columns:minmax(0,min(34%,180px)) minmax(0,1fr);gap:1rem}
  .profile .book-now{width:fit-content;padding-inline:1.4rem}
 }
 </style>
@@ -63,8 +63,37 @@ button.address-link{display:inline;padding:0;border:0;border-radius:0;background
 #map-choice::backdrop{background:#21101f77}
 </style>
 <header><a class="brand" href="#browse">The Texture Guide</a><button id="site-menu" type="button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog" aria-controls="mobile-menu">☰</button><nav id="main-nav" aria-label="Main navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></header><dialog id="mobile-menu" aria-labelledby="mobile-menu-title"><div class="drawer-heading"><h2 id="mobile-menu-title">Menu</h2><button type="button" data-close autofocus>Close</button></div><nav aria-label="Mobile navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></dialog>
-<main><section id="browse"><div class="browse-hero"><div class="intro"><h1>Find your LA hairstylist.</h1></div>
-<form class="toolbar" id="stylist-search" role="search"><label><input aria-label="Search stylists" id="query" type="search" placeholder="Find a stylist"></label><button class="primary" type="submit">Search</button>
+<style>
+#browse .intro p{margin:.3rem 0 0;font-size:1rem;color:#634b57}
+#browse .intro{text-align:center}
+#browse .card h3 a{text-decoration:none}
+#browse .card h3 a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.16em}
+#browse .card .card-area{display:flex;align-items:center;gap:.38rem;font-size:.9375rem;line-height:1.35;color:#604653;margin:.35rem 0 .6rem}
+.card-area svg,.card-number{flex:none}
+.card-number{display:inline-grid;place-items:center;width:22px;height:22px;font:700 13px system-ui;background:#53324a;color:white;border-radius:50%}
+#browse .card .tag,#browse .more-services{font-size:.84rem}
+#browse .card .tag.matched{background:var(--gold);font-weight:650}
+.booking-facts{font-size:.91rem;font-weight:600}
+#browse .card .booking-facts{margin-top:.65rem}
+#results .card.linked{background:#f6ebd9;box-shadow:inset 3px 0 #884500}
+.stylist-marker.linked .pin,.card:is(.linked,.selected) .card-number{background:#884500;box-shadow:0 0 0 3px var(--gold)}
+.stylist-marker.linked .pin{transform:scale(1.15)}
+@media(min-width:781px){
+ .brand{font-size:clamp(1.625rem,2vw,1.75rem)}
+ #browse .intro h1{font-size:clamp(2rem,2.5vw,2.25rem)}
+ #layout.split{grid-template-columns:minmax(0,55fr) minmax(0,45fr)}
+ #results .card h3{font-size:clamp(1.31rem,1.6vw,1.44rem)}
+ #results .card:has(.card-portfolio)>div:last-child{align-self:center;padding-block:.45rem}
+ #results .card:has(.card-portfolio) .bookmark{top:.6rem}
+ #count{font-size:1rem}
+}
+@media(max-width:780px){
+ #browse .intro{text-align:left}
+ #browse .intro p{font-size:.9rem}
+}
+</style>
+<main><section id="browse"><div class="browse-hero"><div class="intro"><h1>Find your LA hairstylist.</h1><p>Discover LA hairstylists who specialize in natural and textured hair.</p></div>
+<form class="toolbar" id="stylist-search" role="search"><label><input aria-label="Search stylists" id="query" type="search" placeholder="Search by stylist, service or neighborhood"></label><button class="primary" type="submit">Search</button>
 <select name="service" aria-label="Service"><option value="">All services</option></select>
 <select name="area" aria-label="Area or neighborhood"><option value="">All areas</option></select>
 <button id="filters" type="button">Filters</button></form></div>
@@ -75,4 +104,4 @@ button.address-link{display:inline;padding:0;border:0;border-radius:0;background
 <dialog id="recommend-dialog"><form id="recommend-form"><div class="bar"><h2>Recommend a stylist</h2><button type="button" data-close>Close</button></div><p>Preview submissions stay in this browser.</p><label>Stylist or salon name<input name="name" required></label><label>Public website, social, or booking link<input name="link" type="url" required></label><label>Service<input name="service"></label><label>Neighborhood<input name="neighborhood"></label><button class="primary">Save recommendation</button></form></dialog>
 <dialog id="gallery-dialog" aria-labelledby="gallery-title"><div class="gallery-header"><h2 id="gallery-title">Portfolio photos</h2><button data-close autofocus>Close</button></div><div class="gallery-grid"></div></dialog>
 <dialog id="photo-dialog" aria-label="Enlarged portfolio photo"><div class="viewer-bar"><strong>Portfolio photos</strong><button data-close autofocus>Close</button></div><div class="viewer-track" tabindex="0" aria-label="Swipe through portfolio photos"></div><div class="viewer-controls"><button data-photo-step="-1" aria-label="Previous photo">‹</button><span aria-live="polite"></span><button data-photo-step="1" aria-label="Next photo">›</button></div></dialog><div id="toast" role="status"></div>
-<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=compact-cards-1"></script></html>
+<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=directory-polish-2"></script></html>

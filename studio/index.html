@@ -68,6 +68,10 @@
       </section>
       <section aria-labelledby="contact-title">
         <h2 id="contact-title">Contact & booking</h2>
+        <label>Starting price in USD (optional)<input type="text" inputmode="decimal" name="startingPrice" maxlength="8" placeholder="e.g. 85" aria-describedby="price-help price-error"></label>
+        <small id="price-help">Enter the lowest price for a full service, excluding deposits, consultations and add-ons.</small>
+        <p id="price-error" class="studio-field-error" hidden></p>
+        <label>New clients (optional)<select name="clientStatus"><option value="">Don’t show on listing</option><option value="open">Accepting new clients</option><option value="closed">Existing clients only</option></select></label>
         <label>Booking link<input name="booking" type="text" inputmode="url" placeholder="https://"></label>
         <label>Website<input name="website" type="text" inputmode="url" placeholder="https://"></label>
         <label>Instagram link<input name="instagram" type="text" inputmode="url" placeholder="https://"></label>
@@ -84,6 +88,7 @@
       </section>
       <section aria-labelledby="portfolio-title">
         <h2 id="portfolio-title">Portfolio</h2>
+        <p>Choose a clear, well-lit photo of a finished hairstyle as your cover. Center the hair for the square directory crop. Save portraits for the rest of your gallery and avoid flyers or large logos.</p>
         <label>Add photos<input type="file" id="upload" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple aria-describedby="portfolio-limit"></label>
         <small id="portfolio-limit">Choose up to 8 portfolio photos. HEIC photos need a browser that supports them.</small>
         <div id="portfolio-feedback" role="status"></div>
@@ -104,7 +109,7 @@
   </div>
 </main>
 <script src="/service-categories.js?v=curly-cuts"></script>
-<script type="module" src="/studio.js?v=client-links"></script>
+<script type="module" src="/studio.js?v=listing-facts-1"></script>
 <script type="module" src="/studio-auth.js?v=submission-recovery"></script>
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b730bbb526694751a66dcb865cb62ca6"}'></script>

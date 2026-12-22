@@ -5,7 +5,7 @@ const feedback = document.querySelector('#feedback');
 const preview = document.querySelector('#preview');
 const draftState = document.querySelector('#draft-state');
 const key = 'la-hair-guide-stylist-draft';
-const fields = ['name', 'locationType', 'area', 'address', 'bio', 'booking', 'website', 'instagram', 'tiktok', 'phone'];
+const fields = ['name', 'locationType', 'area', 'address', 'bio', 'booking', 'website', 'instagram', 'tiktok', 'phone', 'startingPrice', 'clientStatus'];
 let listing = {services: [], photos: [], status: 'Draft'};
 
 try {
@@ -151,6 +151,8 @@ function renderPreview() {
     ${carousel}
     <h3>${escape(listing.name || 'Your listing')}</h3>
     ${houseCalls || address || area ? `<p>${[houseCalls ? 'House calls only' : '', address || area].filter(Boolean).map(escape).join(' · ')}</p>` : ''}
+    ${validPrice(listing.startingPrice) ? '<p>From $'+escape(listing.startingPrice)+'</p>' : ''}
+    ${listing.clientStatus==='open'?'<p>Accepting new clients</p>':listing.clientStatus==='closed'?'<p>Existing clients only</p>':''}
     <div class="service-tags">${quickServices.filter(([,value]) => listing.serviceTags.includes(value)).map(([label]) => `<span class="tag">${escape(label)}</span>`).join('')}</div>
     <div class="profile-tabs" role="tablist" aria-label="Client profile">
       ${Object.keys(panels).map(label => `<button type="button" role="tab" id="studio-tab-${label}" aria-controls="studio-panel-${label}" aria-selected="${label === activePreviewTab}" tabindex="${label === activePreviewTab ? 0 : -1}">${label}</button>`).join('')}
@@ -367,10 +369,14 @@ function save(status, message) {
 document.querySelector('#save').addEventListener('click', () => {
   save(listing.status, '');
 });
+function validPrice(value){
+  return /^[0-9]{1,5}(?:\.[0-9]{1,2})?$/.test(value) && Number(value)>0;
+}
 function validateListing() {
   const errors = [
     ['name-error', form.elements.name, listing.name?.trim() ? '' : 'Enter your stylist or business name.'],
     ['area-error', form.elements.area, listing.area?.trim() ? '' : listing.locationType === 'house-calls' ? 'Enter your service area.' : 'Enter your neighborhood.'],
+    ['price-error', form.elements.startingPrice, !listing.startingPrice || validPrice(listing.startingPrice) ? '' : 'Enter a positive amount up to 99999.99 without a dollar sign.'],
     ['services-error', serviceTags.querySelector('button'), listing.serviceTags.length || listing.services.some(service => service.name.trim()) ? '' : 'Choose a service category or add a named service.']
   ];
   for (const [id, control, message] of errors) {

@@ -13,6 +13,11 @@ const stylists = sampleMode ? [
 ] : [];
 const $ = selector => document.querySelector(selector);
 const browse = $('#browse'), page = $('#page'), query = $('#query');
+const searchHint=query.placeholder;
+const compactSearch=matchMedia('(max-width: 1100px)');
+function updateHint(){query.placeholder=compactSearch.matches?'Find a stylist':searchHint}
+compactSearch.addEventListener('change',updateHint);
+updateHint();
 const groups = {service:'Service',area:'Area or neighborhood'};
 const services = s => [s.service, ...(s.otherServices || [])].filter(Boolean);
 const regions = {
@@ -26,7 +31,7 @@ const regions = {
   'Northeast LA':['Highland Park','Eagle Rock','Glassell Park']
 };
 const regionFor = area => Object.keys(regions).find(region => regions[region].includes(area));
-function filterChoices(){return {service:[...new Set(stylists.flatMap(services))],area:[...new Set([...Object.keys(regions),...Object.values(regions).flat(),...stylists.map(s=>s.area)])]};}
+function filterChoices(){return {service:[...new Set(stylists.flatMap(categories))].sort((a,b)=>a.localeCompare(b)),area:[...new Set([...Object.keys(regions),...Object.values(regions).flat(),...stylists.map(s=>s.area)])].sort((a,b)=>a.localeCompare(b))};}
 const read = key => {try{return JSON.parse(localStorage.getItem(key)) || []}catch{return []}};
 const write = (key,value) => {try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
 let saved = read('hair-guide-saved'), filters = {}, bounds, selected, map, layer, scroll = 0, listScroll = 0, toastTimer;
@@ -36,7 +41,9 @@ let view = wide.matches ? 'split' : mobileView;
 const norm = value => value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 // Search the same service vocabulary used by the quick filters.
 const aliases = {
-  'Weave installs':['sew in','sewin','sew ins','sewins','weaves'],
+  'Color':['coloring','hair color','highlights'],
+  'Press & silk press':['press','silk press','silkpress','silk presses'],
+  'Sew-in':['weave installs','sew in weave','sew in','sewin','sew ins','sewins','weaves'],
   'Loc retwists':['locs','locks','dreadlocks','retwist'],
   'Wash n go':['wash and go','wash go','washngo'],
   'Blow-out':['blowout','blow dry','blowdry'],
@@ -44,6 +51,29 @@ const aliases = {
   'Silk press':['silkpress','silk presses'],
   'Two-strand twists':['twists','two strand twist']
 };
+// Categories are for discovery. Profile menus retain the stylist's own wording.
+const categoryNames = new Map();
+for (const [label,values] of Object.entries(aliases)) {
+  if (label === 'Silk press') continue;
+  for (const value of [label,...values]) categoryNames.set(norm(value),label);
+}
+for (const [label,value] of quickServices) {
+  if (!categoryNames.has(norm(value))) categoryNames.set(norm(value),value);
+}
+function category(value) {
+  const key=norm(value);
+  if (!key || /^(consultation required|required consultation|consultation needed)$/.test(key)) return '';
+  if (/\b(color|coloring|highlights)\b/.test(key)) return 'Color';
+  return categoryNames.get(key) || value.trim();
+}
+const categories = s => [...new Set(services(s).map(category).filter(Boolean))];
+function priorityService(s) {
+  if(filters.service) return filters.service;
+  const words=norm(query.value).split(' ').filter(Boolean);
+  if(!words.length) return '';
+  return categories(s).find(label=>norm([label,...(Object.hasOwn(aliases,label)?aliases[label]:[])].join(' '))
+    .split(' ').some(token=>words.some(w=>w.length>=2 && token.startsWith(w)))) || '';
+}
 function oneEdit(a,b){
   if(a===b)return true;
   if(a.length<5 || b.length<5 || Math.abs(a.length-b.length)>1)return false;
@@ -55,7 +85,7 @@ function oneEdit(a,b){
 }
 function searchMatch(s){
   const words=norm(query.value).split(' ').filter(Boolean);
-  const names=services(s);
+  const names=[...services(s),...categories(s)];
   const phrases=names.flatMap(name=>[name,...(Object.hasOwn(aliases,name)?aliases[name]:[])]);
   const haystack=norm([s.name,s.area,regionFor(s.area),...phrases,s.terms,...s.hair].join(' '));
   const tokens=haystack.split(' ');
@@ -63,7 +93,7 @@ function searchMatch(s){
 }
 function matches(s){
   return searchMatch(s) &&
-    Object.entries(filters).every(([key,value])=>!value || (key==='service'?services(s).includes(value):s.area===value||regionFor(s.area)===value)) &&
+    Object.entries(filters).every(([key,value])=>!value || (key==='service'?categories(s).includes(value):s.area===value||regionFor(s.area)===value)) &&
     (!bounds || (s.point && bounds.contains(s.point)));
 }
 const bookmarkIcon = '<svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg>';
@@ -106,12 +136,9 @@ if (profileDemo) {
 }
 
 function portfolioPhotos(stylist){
-  const words = ' '+norm(query.value)+' ';
-  const service = filters.service || quickServices.find(pair =>
-    pair.some(term => words.includes(' '+norm(term)+' '))
-  )?.[1];
+  const service = priorityService(stylist);
   const photos = stylist.photos.map(id=>photoCatalog[id]);
-  return photos.sort((a,b)=>Number(b.service===service)-Number(a.service===service));
+  return photos.sort((a,b)=>Number(service && category(b.service||'')===service)-Number(service && category(a.service||'')===service));
 }
 function cardPortfolio(stylist, preview){
   const {name} = stylist;
@@ -161,17 +188,30 @@ function salonAddress(s){
   return address.replace(/\bca\b/ig,'CA').replace(/\b[a-z]/g,c=>c.toUpperCase());
 }
 function cardTags(s){
-  const tags=services(s);
+  const match=priorityService(s);
+  const tags=categories(s).sort((a,b)=>Number(b===match)-Number(a===match));
   const shown=tags.slice(0,3);
-  return shown.map(service=>'<span class="tag">'+escapeHTML(sampleMode?service:quickServices.find(([,v])=>v===service)?.[0]||service)+'</span>').join('')+
+  return shown.map(label=>'<span class="tag'+(label===match?' matched':'')+'">'+escapeHTML(label)+'</span>').join('')+
     (tags.length>shown.length?'<a class="more-services" href="#stylist/'+s.id+'" aria-label="View all services for '+escapeHTML(s.name)+'">+'+(tags.length-shown.length)+' more</a>':'');
 }
-function card(s,preview=false){
+function bookingFacts(s) {
+  const p=s.publicProfile || {};
+  const facts=[];
+  if(Number(p.startingPrice)>0 && Number.isFinite(Number(p.startingPrice)))
+    facts.push('From '+Number(p.startingPrice).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:Number.isInteger(Number(p.startingPrice))?0:2}));
+  if(p.clientStatus==='open') facts.push('Accepting new clients');
+  if(p.clientStatus==='closed') facts.push('Existing clients only');
+  return facts.length?'<p class="booking-facts">'+facts.join(' · ')+'</p>':'';
+}
+function card(s,preview=false,number=0){
+  const area=s.area.replace(/^Los Angeles \/ /i,'').replace('Mid City','Mid-City');
+  const pin=number && s.point?'<span class="card-number" aria-label="Map pin '+number+'">'+number+'</span>':'';
+  const location='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>';
   return '<article class="card'+(selected===s.id?' selected':'')+'" data-card="'+s.id+'">'+
     cardPortfolio(s,preview)+
-    '<div><h3><a href="#stylist/'+s.id+'">' + escapeHTML(s.name) + '</a></h3><p>' + addressLink(s) + '</p><div class="service-tags">'+cardTags(s)+'</div><div class="bar">'+
-    bookmark(s)+
-    (preview?'<a href="#stylist/'+s.id+'">View profile</a>':'')+'</div></div></article>';
+    '<div><h3><a href="#stylist/'+s.id+'">'+escapeHTML(s.name)+'</a></h3>'+
+    '<p class="card-area">'+(pin||location)+escapeHTML(area)+(s.publicProfile?.locationType==='house-calls'?' · House calls only':'')+'</p>'+
+    '<div class="service-tags">'+cardTags(s)+'</div>'+bookingFacts(s)+'<div class="bar">'+bookmark(s)+'</div></div></article>';
 }
 function empty(){
   return '<div class="empty"><h2>Know a stylist we should add?</h2><p>No listings match your search yet.</p><button class="primary" data-recommend>Recommend a stylist</button> <button data-clear>'+(bounds&&view!=='list'?'Search a wider area':'Clear filters')+'</button></div>';
@@ -256,6 +296,23 @@ inlineFilters.forEach(select => {
   };
 });
 
+function highlightMatch(id,active){
+  if(view!=='split'||!layer)return;
+  const card=[...$('#results').querySelectorAll('[data-card]')].find(el=>el.dataset.card===id);
+  card?.classList.toggle('linked',active);
+  layer.eachLayer(marker=>{
+    if(marker.options.stylistId===id){
+      marker.getElement()?.classList.toggle('linked',active);
+      marker.setZIndexOffset(active?1000:0);
+    }
+  });
+}
+for(const type of ['mouseover','mouseout','focusin','focusout']){
+  $('#results').addEventListener(type,event=>{
+    const card=event.target.closest('[data-card]');
+    if(card && !card.contains(event.relatedTarget)) highlightMatch(card.dataset.card,type==='mouseover'||type==='focusin');
+  });
+}
 function renderBrowse(){
   const choices = filterChoices();
   inlineFilters.forEach(select => {
@@ -276,7 +333,7 @@ function renderBrowse(){
   $('#count').textContent=results.length+(results.length===1?' stylist':' stylists');
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
   $('#chips').innerHTML=Object.entries(filters).filter(([,v])=>v).map(([k,v])=>'<button class="chip" data-chip="'+k+'">'+escapeHTML(v)+' ×</button>').join('')+(bounds?'<button class="chip" data-chip="bounds">Map area ×</button>':'');
-  $('#results').innerHTML=results.length?results.map(s=>card(s)).join(''):empty();
+  $('#results').innerHTML=results.length?results.map((s,i)=>card(s,false,view==='split' && map?i+1:0)).join(''):empty();
   if(map&&view!=='list'){
     map.invalidateSize({pan:false});
     layer.clearLayers();
@@ -294,6 +351,10 @@ function renderBrowse(){
       const offset = (group.indexOf(s) - (group.length - 1)/2) * 46;
       const marker=L.marker(s.point,{stylistId:s.id,icon:L.divIcon({className:'stylist-marker',iconSize:[32,32],iconAnchor:[16-offset,16],html:'<span class="pin '+(s.id===selected?'active':'')+'" style="display:grid;place-items:center">'+(i+1)+'</span>'}),title:s.name+' • '+s.area+' (approximate)',alt:s.name}).addTo(layer);
       marker.on('click',()=>selectPin(s.id));
+      marker.on('mouseover',()=>highlightMatch(s.id,true));
+      marker.on('mouseout',()=>highlightMatch(s.id,false));
+      marker.getElement()?.addEventListener('focus',()=>highlightMatch(s.id,true));
+      marker.getElement()?.addEventListener('blur',()=>highlightMatch(s.id,false));
     });
     $('#map-preview').innerHTML=selected?card(results.find(s=>s.id===selected),true):'';
     if (selected && !sampleMode) {
@@ -518,7 +579,7 @@ function profile(s){
   page.innerHTML='<article class="profile"><div id="panel-overview" tabindex="-1"><a class="profile-back" href="#browse" aria-label="All stylists"><span aria-hidden="true"></span></a>'+gallery+'</div><div class="profile-toolbar">'+
     '<h1>' + escapeHTML(s.name) + '</h1>'+
     '<div class="profile-actions">'+bookmark(s)+'<button class="profile-share" type="button" data-share="'+s.id+'" aria-label="Share profile"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v10h14V10h-2"/></svg></button></div></div>'+
-    '<div class="profile-heading"><div class="profile-facts">' + addressLink(s) + '</div><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(quickServices.find(([,value])=>value===service)?.[0]||service)+'</span>').join('')+'</div></div>'+
+    '<div class="profile-heading"><div class="profile-facts">' + addressLink(s) + bookingFacts(s) + '</div><div class="service-tags">'+services(s).map(service=>'<span class="tag">'+escapeHTML(quickServices.find(([,value])=>value===service)?.[0]||service)+'</span>').join('')+'</div></div>'+
     bookingAction(s)+
     '<div class="profile-nav"><div class="profile-tabs" role="navigation" aria-label="Profile sections">'+profileTabs.map(([key,label])=>
       '<button type="button" id="tab-'+key+'" data-profile-tab="'+key+'" aria-controls="panel-'+key+'">'+label+'</button>'
@@ -680,7 +741,7 @@ async function loadDirectory() {
     p.address=edited(p.address);
     const area = p.area.trim().replace(/\s*,?\s+CA$/i,'');
     const areaPoints = {inglewood:[33.961,-118.353],'long beach':[33.770,-118.194],glendale:[34.146,-118.255],
-      'studio city':[34.140,-118.388], 'los angeles / west adams / mid city':[34.039,-118.350],
+      'sherman oaks':[34.151,-118.449], 'studio city':[34.140,-118.388], 'los angeles / west adams / mid city':[34.039,-118.350],
       'west adams':[34.032,-118.350], 'mid city':[34.049,-118.350]};
     const details = (p.services || []).filter(service => typeof service.name === 'string' && service.name.trim()).map(item=>({name:edited(item.name),description:edited(item.description),extras:edited(item.extras)}));
     const tags = [...new Set([...(p.tags || []).filter(tag => typeof tag === 'string').map(edited), ...details.map(service => service.name.trim())])];
