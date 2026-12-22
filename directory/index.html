@@ -2,6 +2,28 @@
 <meta name="robots" content="noindex">
 <script>if (new URLSearchParams(location.search).has("launch-preview")) document.documentElement.classList.add("launch-preview");</script>
 <style>.launch-preview header,.launch-preview #mobile-menu { display:none }</style>
+<style>
+#browse .browse-hero{padding:1rem 0 0}
+#browse .intro{text-align:left;margin:0 0 .75rem;max-width:none}
+#browse .intro h1{font-size:clamp(1.65rem,3vw,2.25rem);margin:0}
+#browse #stylist-search{max-width:none;gap:.5rem;align-items:center}
+#stylist-search label{min-width:0}
+#stylist-search :is(input,button,select){height:46px;padding-block:0}
+#stylist-search select{display:none}
+#stylist-search select.applied{background:var(--gold)}
+#chips:empty{display:none}
+@media(min-width:900px){
+  #stylist-search select{display:block;width:17%;max-width:14rem;text-overflow:ellipsis}
+  #stylist-search select[name=hair]{width:clamp(10.5rem,19%,14rem)}
+  #stylist-search #filters{display:none}
+  #chips :is([data-chip=service],[data-chip=hair],[data-chip=area]){display:none}
+  #chips:not(:has([data-chip=bounds])){display:none}
+}
+@media(max-width:560px){
+  #stylist-search button{padding-inline:.55rem}
+  #stylist-search #query{padding-inline:.5rem}
+}
+</style>
 <link rel="stylesheet" href="/vendor/leaflet.css"><link rel="stylesheet" href="/style.css?v=hidden-service-scrollbar">
 <style>
 #results .card-photo-track img{aspect-ratio:4/3;max-height:none;object-fit:cover}
@@ -36,13 +58,16 @@ button.address-link{display:inline;padding:0;border:0;border-radius:0;background
 </style>
 <header><a class="brand" href="#browse">The Texture Guide</a><button id="site-menu" type="button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog" aria-controls="mobile-menu">☰</button><nav id="main-nav" aria-label="Main navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></header><dialog id="mobile-menu" aria-labelledby="mobile-menu-title"><div class="drawer-heading"><h2 id="mobile-menu-title">Menu</h2><button type="button" data-close autofocus>Close</button></div><nav aria-label="Mobile navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></dialog>
 <main><section id="browse"><div class="browse-hero"><div class="intro"><h1>Find your LA hairstylist.</h1></div>
-<form class="toolbar" id="stylist-search" role="search"><label><input aria-label="Search stylists" id="query" type="search" placeholder="Service, stylist, or neighborhood"></label><button class="primary" type="submit">Search</button></form>
-<section class="quick" aria-labelledby="quick-heading"><h2 id="quick-heading">Browse by service</h2><div id="quick-services" class="quick-rail"></div></section></div>
-<div id="chips"></div><div class="bar results-toolbar"><button id="filters" type="button">Filters</button><strong id="count" tabindex="-1" aria-live="polite"></strong><div class="switch" aria-label="Results view"><button data-view="list">List</button><button data-view="map">Map</button></div></div>
+<form class="toolbar" id="stylist-search" role="search"><label><input aria-label="Search stylists" id="query" type="search" placeholder="Find a stylist"></label><button class="primary" type="submit">Search</button>
+<select name="service" aria-label="Service"><option value="">All services</option></select>
+<select name="area" aria-label="Area or neighborhood"><option value="">All areas</option></select>
+<select name="hair" aria-label="Hair treatment"><option value="">Hair treatment</option></select>
+<button id="filters" type="button">Filters</button></form></div>
+<div id="chips"></div><div class="bar results-toolbar"><strong id="count" tabindex="-1" aria-live="polite"></strong><div class="switch" aria-label="Results view"><button data-view="list">List</button><button data-view="map">Map</button></div></div>
 <div id="layout"><div id="results"></div><section id="map-pane" aria-label="Stylist map"><div id="map"></div><button id="area" hidden>Search this area</button><div id="map-preview"></div><p id="map-error" hidden>Map unavailable. Switch to List to browse the same results.</p></section></div></section>
 <section id="page" hidden></section></main>
 <dialog id="filter-dialog"><form id="filter-form"><div class="bar"><h2>Filters</h2><button type="button" data-close>Close</button></div><div id="fields"></div><div class="bar"><button type="reset">Reset</button><button class="primary">Show results</button></div></form></dialog>
 <dialog id="recommend-dialog"><form id="recommend-form"><div class="bar"><h2>Recommend a stylist</h2><button type="button" data-close>Close</button></div><p>Preview submissions stay in this browser.</p><label>Stylist or salon name<input name="name" required></label><label>Public website, social, or booking link<input name="link" type="url" required></label><label>Service<input name="service"></label><label>Neighborhood<input name="neighborhood"></label><button class="primary">Save recommendation</button></form></dialog>
 <dialog id="gallery-dialog" aria-labelledby="gallery-title"><div class="gallery-header"><h2 id="gallery-title">Portfolio photos</h2><button data-close autofocus>Close</button></div><div class="gallery-grid"></div></dialog>
 <dialog id="photo-dialog" aria-label="Enlarged portfolio photo"><div class="viewer-bar"><strong>Portfolio photos</strong><button data-close autofocus>Close</button></div><div class="viewer-track" tabindex="0" aria-label="Swipe through portfolio photos"></div><div class="viewer-controls"><button data-photo-step="-1" aria-label="Previous photo">‹</button><span aria-live="polite"></span><button data-photo-step="1" aria-label="Next photo">›</button></div></dialog><div id="toast" role="status"></div>
-<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=profile-maps-7"></script></html>
+<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=inline-filters-1"></script></html>
