@@ -205,12 +205,12 @@ function bookingFacts(s) {
 }
 function card(s,preview=false,number=0){
   const area=s.area.replace(/^Los Angeles \/ /i,'').replace('Mid City','Mid-City');
-  const pin=number && s.point?'<span class="card-number" aria-label="Map pin '+number+'">'+number+'</span>':'';
+  const prefix=number ? number+'.&nbsp;' : '';
   const location='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>';
   return '<article class="card'+(selected===s.id?' selected':'')+'" data-card="'+s.id+'">'+
     cardPortfolio(s,preview)+
-    '<div><h3><a href="#stylist/'+s.id+'">'+escapeHTML(s.name)+'</a></h3>'+
-    '<p class="card-area">'+(pin||location)+escapeHTML(area)+(s.publicProfile?.locationType==='house-calls'?' · House calls only':'')+'</p>'+
+    '<div><h3><a href="#stylist/'+s.id+'">'+prefix+escapeHTML(s.name)+'</a></h3>'+
+    '<p class="card-area">'+location+escapeHTML(area)+(s.publicProfile?.locationType==='house-calls'?' · House calls only':'')+'</p>'+
     '<div class="service-tags">'+cardTags(s)+'</div>'+bookingFacts(s)+'<div class="bar">'+bookmark(s)+'</div></div></article>';
 }
 function empty(){
@@ -333,7 +333,7 @@ function renderBrowse(){
   $('#count').textContent=results.length+(results.length===1?' stylist':' stylists');
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
   $('#chips').innerHTML=Object.entries(filters).filter(([,v])=>v).map(([k,v])=>'<button class="chip" data-chip="'+k+'">'+escapeHTML(v)+' ×</button>').join('')+(bounds?'<button class="chip" data-chip="bounds">Map area ×</button>':'');
-  $('#results').innerHTML=results.length?results.map((s,i)=>card(s,false,view==='split' && map?i+1:0)).join(''):empty();
+  $('#results').innerHTML=results.length?results.map((s,i)=>card(s,false,i+1)).join(''):empty();
   if(map&&view!=='list'){
     map.invalidateSize({pan:false});
     layer.clearLayers();

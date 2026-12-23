@@ -69,14 +69,13 @@ button.address-link{display:inline;padding:0;border:0;border-radius:0;background
 #browse .card h3 a{text-decoration:none}
 #browse .card h3 a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.16em}
 #browse .card .card-area{display:flex;align-items:center;gap:.38rem;font-size:.9375rem;line-height:1.35;color:#604653;margin:.35rem 0 .6rem}
-.card-area svg,.card-number{flex:none}
-.card-number{display:inline-grid;place-items:center;width:22px;height:22px;font:700 13px system-ui;background:#53324a;color:white;border-radius:50%}
+.card-area svg{flex:none}
 #browse .card .tag,#browse .more-services{font-size:.84rem}
 #browse .card .tag.matched{background:var(--gold);font-weight:650}
 .booking-facts{font-size:.91rem;font-weight:600}
 #browse .card .booking-facts{margin-top:.65rem}
 #results .card.linked{background:#f6ebd9;box-shadow:inset 3px 0 #884500}
-.stylist-marker.linked .pin,.card:is(.linked,.selected) .card-number{background:#884500;box-shadow:0 0 0 3px var(--gold)}
+.stylist-marker.linked .pin{background:#884500;box-shadow:0 0 0 3px var(--gold)}
 .stylist-marker.linked .pin{transform:scale(1.15)}
 @media(min-width:781px){
  .brand{font-size:clamp(1.625rem,2vw,1.75rem)}
@@ -104,4 +103,4 @@ button.address-link{display:inline;padding:0;border:0;border-radius:0;background
 <dialog id="recommend-dialog"><form id="recommend-form"><div class="bar"><h2>Recommend a stylist</h2><button type="button" data-close>Close</button></div><p>Preview submissions stay in this browser.</p><label>Stylist or salon name<input name="name" required></label><label>Public website, social, or booking link<input name="link" type="url" required></label><label>Service<input name="service"></label><label>Neighborhood<input name="neighborhood"></label><button class="primary">Save recommendation</button></form></dialog>
 <dialog id="gallery-dialog" aria-labelledby="gallery-title"><div class="gallery-header"><h2 id="gallery-title">Portfolio photos</h2><button data-close autofocus>Close</button></div><div class="gallery-grid"></div></dialog>
 <dialog id="photo-dialog" aria-label="Enlarged portfolio photo"><div class="viewer-bar"><strong>Portfolio photos</strong><button data-close autofocus>Close</button></div><div class="viewer-track" tabindex="0" aria-label="Swipe through portfolio photos"></div><div class="viewer-controls"><button data-photo-step="-1" aria-label="Previous photo">‹</button><span aria-live="polite"></span><button data-photo-step="1" aria-label="Next photo">›</button></div></dialog><div id="toast" role="status"></div>
-<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=directory-polish-2"></script></html>
+<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=numbered-titles-1"></script></html>
