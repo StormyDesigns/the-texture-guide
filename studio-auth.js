@@ -96,6 +96,7 @@ const title = document.querySelector('#studio-auth-title');
 async function finishSubmission() {
   if (!pendingListing) {
     dialog.close();
+    document.querySelector('#listing-status-title')?.focus({preventScroll:true});
     return;
   }
   if (saving) return;
@@ -149,6 +150,7 @@ statusRefresh.addEventListener('click', refreshListingStatus);
 statusSignOut.addEventListener('click', async () => {
   const {error} = await client.auth.signOut({scope:'local'});
   if (error) listingStatus.textContent = 'Sign-out failed. Please try again.';
+  else document.querySelector('#listing-status-title')?.focus({preventScroll:true});
 });
 if (new URLSearchParams(location.search).has('login')) openAuth();
 
@@ -220,7 +222,7 @@ try {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!requestedEmail || !code.reportValidity()) return;
-    const button = step.querySelector('button');
+    const button = step.querySelector('button[type="submit"]');
     button.disabled = true;
     try {
       const {error} = await client.auth.verifyOtp({email: requestedEmail, token: code.value, type:'email'});
