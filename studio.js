@@ -8,8 +8,27 @@ const key = 'la-hair-guide-stylist-draft';
 const fields = ['name', 'locationType', 'area', 'address', 'bio', 'booking', 'website', 'instagram', 'tiktok', 'phone', 'startingPrice', 'clientStatus'];
 let listing = {services: [], photos: [], status: 'Draft'};
 
+const draftDB = new Promise((resolve,reject)=>{
+  const request = indexedDB.open('texture-studio',1);
+  request.onupgradeneeded = ()=>request.result.createObjectStore('drafts');
+  request.onerror = ()=>reject(request.error);
+  request.onsuccess = ()=>resolve(request.result);
+});
+async function draft(action) {
+  const db = await draftDB;
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction('drafts','readwrite');
+    const request = action(tx.objectStore('drafts'));
+    tx.oncomplete = ()=>resolve(request.result);
+    tx.onabort = ()=>reject(tx.error);
+  });
+}
+window.clearTextureDraft = async ()=>{
+  localStorage.removeItem(key);
+  await draft(store=>store.delete(key));
+};
 try {
-  const saved = JSON.parse(localStorage.getItem(key));
+  const saved = await draft(store=>store.get(key)) || JSON.parse(localStorage.getItem(key));
   if (saved) {
     listing = saved;
     draftState.textContent = saved.status === 'Under review' ? 'Last submitted version saved on this device.' : 'Draft saved on this device.';
@@ -78,18 +97,30 @@ function renderServices() {
     </fieldset>`).join('');
 }
 
+const destination = document.querySelector('#photo-target') || document.createElement('select');
+const countFor = id => listing.photos.filter(p=>(p.service||'')===id).length;
+function updateTargets() {
+  const current = destination.value;
+  destination.replaceChildren(new Option('General portfolio ('+countFor('')+'/10)',''));
+  for (const service of listing.services.filter(s=>s.name.trim())) {
+    destination.add(new Option(service.name+' ('+countFor(service.id)+'/10)',service.id));
+  }
+  destination.value = Array.from(destination.options).some(o=>o.value===current) ? current : '';
+}
 function renderPhotos() {
+  updateTargets();
   photos.innerHTML = listing.photos.map((photo, index) => `
     <div class="photo-row">
-      <img src="${escape(photo.src)}" alt="Portfolio photo ${index + 1}">
+      <img src="${escape(photo.src)}" alt="${escape(photo.alt||'Portfolio photo '+(index+1))}">
       <div>
         <label>Service for photo ${index + 1}
           <select data-photo-service="${index}">
-            <option value="">Select a service</option>
+            <option value="">General portfolio</option>
             ${listing.services.filter(service => service.name.trim()).map(service =>
               `<option value="${escape(service.id)}" ${photo.service === service.id ? 'selected' : ''}>${escape(service.name)}</option>`).join('')}
           </select>
         </label>
+        <label>Describe photo ${index+1} for screen readers<input data-alt="${index}" maxlength="180" value="${escape(photo.alt||'')}"></label>
         <div class="photo-controls">
           <button type="button" data-cover="${index}" aria-pressed="${photo.cover}">${photo.cover ? 'Cover photo' : 'Set as cover'}</button>
           <button type="button" data-remove-photo="${index}">Remove photo</button>
@@ -107,7 +138,7 @@ function renderPreview() {
   activePreviewPhoto = Math.min(activePreviewPhoto, Math.max(0, orderedPhotos.length - 1));
   const photo = orderedPhotos[activePreviewPhoto];
   const carousel = photo ? `<div class="studio-carousel" role="group" aria-label="Portfolio photos">
-    <img class="preview-photo" src="${escape(photo.src)}" alt="Portfolio photo ${activePreviewPhoto + 1}">
+    <img class="preview-photo" src="${escape(photo.src)}" alt="${escape(photo.alt||'Portfolio photo '+(activePreviewPhoto+1))}">
     ${orderedPhotos.length > 1 ? `<button type="button" class="studio-prev" data-preview-photo="-1" aria-label="Previous photo">‹</button>
     <button type="button" class="studio-next" data-preview-photo="1" aria-label="Next photo">›</button>
     <span class="studio-photo-count" role="status">${activePreviewPhoto + 1} / ${orderedPhotos.length}</span>` : ''}
@@ -132,7 +163,7 @@ function renderPreview() {
     ? 'Exact address shared after booking.' : 'Contact the stylist for the street address.';
   const gallery = orderedPhotos.map(photo => {
     const service = listing.services.find(item => item.id === photo.service);
-    return `<figure><img src="${escape(photo.src)}" alt="Portfolio photo">${service?.name ? `<figcaption>${escape(service.name)}</figcaption>` : ''}</figure>`;
+    return `<figure><img src="${escape(photo.src)}" alt="${escape(photo.alt||service?.name||'Portfolio photo')}">${service?.name ? `<figcaption>${escape(service.name)}</figcaption>` : ''}</figure>`;
   });
   const panels = {
     Work: gallery.length ? `<div class="preview-thumbs">${gallery.join('')}</div>` : '<p>Add portfolio photos to preview your work.</p>',
@@ -213,7 +244,8 @@ function refresh() {
 
 form.addEventListener('input', event => {
   const input = event.target;
-  if (fields.includes(input.name)) {
+  if (input.dataset.alt !== undefined) listing.photos[input.dataset.alt].alt = input.value;
+  else if (fields.includes(input.name)) {
     listing[input.name] = input.value;
     if (input.name === 'locationType') syncLocationFields();
   }
@@ -227,18 +259,28 @@ form.addEventListener('input', event => {
 photos.addEventListener('change', event => {
   const index = event.target.dataset.photoService;
   if (index === undefined) return;
+  if(countFor(event.target.value)>=10){
+    event.target.value=listing.photos[index].service||'';
+    portfolioFeedback.textContent='That service already has 10 photos. Remove one first.';
+    return;
+  }
   listing.photos[index].service = event.target.value;
+  updateTargets();
+  portfolioFeedback.textContent='Photo moved.';
   refresh();
 });
 
-document.querySelector('#add-service').addEventListener('click', () => {
-  listing.services.push({id: crypto.randomUUID(), name:'', description:'', extras:''});
+document.querySelectorAll('#add-service,[data-preset]').forEach(control=>control.addEventListener('click', () => {
+  const preset=control.dataset.preset||'';
+  listing.services.push({id: crypto.randomUUID(), name:preset, description:'', extras:''});
   renderServices();
+  renderPhotos();
+  destination.value=listing.services.at(-1).id;
   services.lastElementChild.querySelector('input').focus();
   refresh();
-});
+}));
 
-form.addEventListener('click', event => {
+form.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button) return;
   const {removeService, removePhoto, cover, editService, saveService} = button.dataset;
@@ -257,7 +299,7 @@ form.addEventListener('click', event => {
       return;
     }
     service.saved = true;
-    if (!save('Draft', 'Service saved in this browser.')) {
+    if (!await save('Draft', 'Service saved in this browser.')) {
       service.saved = false;
       return;
     }
@@ -266,6 +308,10 @@ form.addEventListener('click', event => {
     return;
   }
   if (removeService !== undefined) {
+    if(portfolioUpload.disabled || countFor('')+countFor(listing.services[removeService].id)>10){
+      feedback.textContent='Finish uploads and move photos so the general portfolio will have at most 10 photos.';
+      return;
+    }
     const [removed] = listing.services.splice(Number(removeService), 1);
     for (const photo of listing.photos) if (photo.service === removed.id) photo.service = '';
     renderServices();
@@ -278,6 +324,9 @@ form.addEventListener('click', event => {
   } else return;
   renderPhotos();
   refresh();
+  if(cover!==undefined) photos.querySelector('[data-cover="'+cover+'"]')?.focus();
+  if(removePhoto!==undefined) (photos.querySelector('[data-remove-photo="'+Math.min(Number(removePhoto),listing.photos.length-1)+'"]')||portfolioUpload).focus();
+  if(removeService!==undefined) document.querySelector('#add-service').focus();
 });
 
 const portfolioUpload = document.querySelector('#upload');
@@ -300,10 +349,11 @@ async function decodePortfolioImage(file) {
 }
 
 portfolioUpload.addEventListener('change', async () => {
+  const target=destination.value;
   const files = Array.from(portfolioUpload.files);
   if (!files.length) return;
 
-  portfolioUpload.disabled = true;
+  destination.disabled = portfolioUpload.disabled = true;
   portfolioFeedback.textContent = 'Preparing photos…';
   let added = 0;
   let failed = 0;
@@ -311,7 +361,7 @@ portfolioUpload.addEventListener('change', async () => {
 
   try {
     for (const file of files) {
-      if (listing.photos.length >= 8) {
+      if (countFor(target) >= 10) {
         limitReached = true;
         break;
       }
@@ -326,7 +376,7 @@ portfolioUpload.addEventListener('change', async () => {
         } finally {
           image.close?.();
         }
-        listing.photos.push({src:canvas.toDataURL('image/jpeg', .76), cover:!listing.photos.length, service:''});
+        listing.photos.push({src:canvas.toDataURL('image/jpeg', .76), cover:!listing.photos.length, service:target});
         added++;
       } catch {
         failed++;
@@ -340,21 +390,26 @@ portfolioUpload.addEventListener('change', async () => {
     const messages = [];
     if (added) messages.push(`Added ${added} ${added === 1 ? 'photo' : 'photos'}.`);
     if (failed) messages.push(`${failed} ${failed === 1 ? 'photo couldn’t' : 'photos couldn’t'} be opened. Try JPEG, PNG, or WebP.`);
-    if (limitReached) messages.push('You can add up to eight portfolio photos.');
+    if (limitReached) messages.push('You can add up to 10 photos per service. Extra files were skipped.');
     portfolioFeedback.textContent = messages.join(' ');
   } finally {
     portfolioUpload.value = '';
-    portfolioUpload.disabled = false;
+    destination.disabled = portfolioUpload.disabled = false;
   }
 });
 
-function save(status, message) {
+async function save(status, message) {
   if (portfolioUpload.disabled) {
     feedback.textContent = 'Wait for your portfolio photos to finish processing, then try again.';
     return false;
   }
   try {
-    localStorage.setItem(key, JSON.stringify({...listing, status}));
+    if (new Blob([JSON.stringify(listing)]).size > 15990000) {
+      feedback.textContent = 'This listing exceeds 16 MB. Reduce photo sizes before saving.';
+      return false;
+    }
+    await draft(store=>store.put({...listing,status},key));
+    localStorage.removeItem(key);
     listing.status = status;
     draftState.textContent = status === 'Under review' ? 'Last submitted version saved on this device.' : 'Draft saved on this device.';
     renderPreview();
@@ -389,7 +444,7 @@ function validateListing() {
   return errors.find(([, , message]) => message)?.[1];
 }
 
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
   const firstError = validateListing();
   if (firstError) {
@@ -398,7 +453,7 @@ form.addEventListener('submit', event => {
     return;
   }
   listing.submissionRequestId ||= crypto.randomUUID();
-  if (save('Draft', '')) {
+  if (await save('Draft', '')) {
     document.dispatchEvent(new CustomEvent('studio-request-verification', {detail: structuredClone(listing)}));
   }
 });
