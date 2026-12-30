@@ -19,7 +19,38 @@ let submittedListing;
 const reviewNote = document.querySelector('#listing-review-note');
 const editSubmission = document.querySelector('#edit-submission');
 
+const removeListing = document.createElement('button');
+removeListing.type='button';
+removeListing.hidden=true;
+removeListing.textContent='Delete listing permanently';
+statusSignOut.after(removeListing);
+let version, statusUser;
+removeListing.addEventListener('click',async()=>{
+  if(!submittedListing || !statusUser || !version) return;
+  const owner=statusUser, stamp=version;
+  if(!confirm('Permanently delete “'+submittedListing.name+'”, including its photos, services, review history and the Studio draft on this browser? This cannot be undone. Your login and separate newsletter signup will remain.')) return;
+  removeListing.disabled=true;
+  try {
+    const {data,error}=await client.rpc('delete_my_texture_listing',{expected_owner:owner,expected_version:stamp});
+    if(error || data!==true) throw Error();
+    ++statusRequest;
+    pendingListing=undefined;
+    clearReviewDetails();
+    try { await window.clearTextureDraft(); }
+    catch { alert('Listing deleted. Clear this browser’s site data to remove any remaining local draft.'); }
+    location.replace('/studio/?deleted=1');
+  } catch {
+    listingStatus.textContent='Deletion could not be confirmed. Refresh status before trying again.';
+    removeListing.disabled=false;
+  }
+});
+if(new URLSearchParams(location.search).has('deleted')){
+  history.replaceState(null,'',location.pathname);
+  alert('Your listing has been deleted.');
+}
 function clearReviewDetails() {
+  removeListing.hidden=true;
+  version=undefined;
   submittedListing = undefined;
   reviewNote.hidden = editSubmission.hidden = true;
 }
@@ -49,6 +80,8 @@ async function refreshListingStatus(){
   const date = new Date(submission.submitted_at).toLocaleDateString(undefined, {dateStyle:'medium'});
   listingStatus.textContent = (state || 'Status unavailable') + ' · Submitted ' + date;
   submittedListing = submission.listing;
+  version=submission.submitted_at;
+  removeListing.hidden=!submittedListing;
   reviewNote.textContent = submission.review_note || '';
   reviewNote.hidden = submission.status !== 'declined' || !submission.review_note;
   editSubmission.textContent = submission.status === 'declined' ? 'Edit and resubmit' : 'Edit submitted listing';
@@ -126,7 +159,7 @@ try {
     'sb_publishable_6CJ8o-1laBy1h-c1TuhaFA_1fKBLIqo'
   );
 
-  let statusUser;
+
   client.auth.onAuthStateChange((_event, session) => {
     form.hidden = Boolean(session);
     signOut.hidden = !session;
