@@ -6,6 +6,14 @@
 <meta name="description" content="Meet Stormy Jackson, the Los Angeles product designer and community builder behind The Texture Guide.">
 <link rel="stylesheet" href="/launch.css?v=shared-launch-nav">
 <link rel="stylesheet" href="/launch-nav.css?v=menu-links">
+<style>
+.skip-main{position:fixed;top:8px;left:8px;z-index:99999;background:white;color:#251c19;padding:14px;transform:translateY(-160%)}
+.skip-main:focus{transform:none}
+:focus-visible{outline:3px solid #124da0!important;outline-offset:3px;box-shadow:0 0 0 3px white!important;scroll-margin-block:110px}
+button,input,select,textarea{min-height:24px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+<a class="skip-main" href="#main-content">Skip to main content</a>
 <header>
   <a class="brand" href="/">The Texture Guide</a>
   <nav class="launch-nav" aria-label="Main navigation">
@@ -13,7 +21,7 @@
     <a href="/studio/">Submit your business</a>
   </nav>
 </header>
-<main>
+<main tabindex="-1" id="main-content">
   <section class="about-profile" aria-labelledby="about-title">
     <div>
       <h1 id="about-title">Hi, I’m Stormy Jackson.</h1>
