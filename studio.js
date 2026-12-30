@@ -120,7 +120,7 @@ function renderPhotos() {
               `<option value="${escape(service.id)}" ${photo.service === service.id ? 'selected' : ''}>${escape(service.name)}</option>`).join('')}
           </select>
         </label>
-        <label>Describe photo ${index+1} for screen readers<input data-alt="${index}" maxlength="180" value="${escape(photo.alt||'')}"></label>
+        <label>Describe photo ${index+1} for screen readers (required)<input data-alt="${index}" required maxlength="180" aria-describedby="photo-description-help" value="${escape(photo.alt||'')}"></label>
         <div class="photo-controls">
           <button type="button" data-cover="${index}" aria-pressed="${photo.cover}">${photo.cover ? 'Cover photo' : 'Set as cover'}</button>
           <button type="button" data-remove-photo="${index}">Remove photo</button>
@@ -244,7 +244,7 @@ function refresh() {
 
 form.addEventListener('input', event => {
   const input = event.target;
-  if (input.dataset.alt !== undefined) listing.photos[input.dataset.alt].alt = input.value;
+  if (input.dataset.alt !== undefined) {listing.photos[input.dataset.alt].alt = input.value; if(input.value.trim())input.removeAttribute("aria-invalid");}
   else if (fields.includes(input.name)) {
     listing[input.name] = input.value;
     if (input.name === 'locationType') syncLocationFields();
@@ -451,6 +451,13 @@ form.addEventListener('submit', async event => {
     firstError.focus();
     firstError.scrollIntoView({block:'center'});
     return;
+  }
+  const missing=listing.photos.findIndex(photo=>!photo.alt?.trim());
+  if(missing!==-1){
+    const input=photos.querySelector('[data-alt="'+missing+'"]');
+    input.setAttribute('aria-invalid','true');
+    portfolioFeedback.textContent='Describe photo '+(missing+1)+' before submitting your listing.';
+    input.focus();return;
   }
   listing.submissionRequestId ||= crypto.randomUUID();
   if (await save('Draft', '')) {
