@@ -149,10 +149,10 @@ function cardPortfolio(stylist, preview){
     return '<div class="card-portfolio"><img src="'+photo.src+'" alt="'+photo.caption+'"></div>';
   }
   const slides = photos.map((photo,index) =>
-    '<figure><img src="'+photo.src+'" loading="lazy" draggable="false" alt="'+photo.caption+'"><button class="card-enlarge" data-stylist="'+stylist.id+'" data-open-photo="'+index+'" aria-label="Enlarge photo: '+photo.caption+'"></button></figure>'
+    '<figure'+(index?' aria-hidden="true"':'')+'><img src="'+photo.src+'" loading="lazy" draggable="false" alt="'+photo.caption+'"><button class="card-enlarge"'+(index?' tabindex="-1"':'')+' data-stylist="'+stylist.id+'" data-open-photo="'+index+'" aria-label="Enlarge photo: '+photo.caption+'"></button></figure>'
   ).join('');
   const controls = photos.length > 1
-    ? '<button class="card-photo-control previous" type="button" data-gallery-step="-1" aria-label="Previous photo" disabled>‹</button>'+
+    ? '<button class="card-photo-control previous" type="button" data-gallery-step="-1" aria-label="Previous photo" aria-disabled="true">‹</button>'+
       '<button class="card-photo-control next" type="button" data-gallery-step="1" aria-label="Next photo">›</button>'+
       '<div class="card-photo-dots" role="group" aria-label="Choose portfolio photo">'+photos.map((_, index) =>
         '<button type="button" data-gallery-index="'+index+'" aria-label="Photo '+(index+1)+' of '+photos.length+'" aria-pressed="'+(index===0)+'"></button>'
@@ -166,11 +166,17 @@ function updateCardGallery(track){
   gallery.querySelectorAll('[data-gallery-index]').forEach(dot =>
     dot.setAttribute('aria-pressed', Number(dot.dataset.galleryIndex) === index)
   );
+  track.querySelectorAll('figure').forEach((slide,i)=>{
+    slide.setAttribute('aria-hidden',String(i!==index));
+    slide.querySelector('button').tabIndex=i===index?0:-1;
+  });
   const previous = gallery.querySelector('.previous');
   const next = gallery.querySelector('.next');
   if (previous && next) {
-    previous.disabled = index === 0;
-    next.disabled = index >= track.children.length - 1;
+    previous.setAttribute('aria-disabled',String(index===0));
+    next.setAttribute('aria-disabled',String(index>=track.children.length-1));
+    previous.disabled=false;
+    next.disabled=false;
   }
 }
 function partialLocation(s){
@@ -598,13 +604,14 @@ document.querySelector('.skip-main')?.addEventListener('click',event=>{
 });
 function route(){
   const hash=location.hash.slice(1)||'browse';
+  const oldRoute=activeRoute;
   if(activeRoute==='browse'&&hash!=='browse'){scroll=window.scrollY;listScroll=$('#results').scrollTop}
   if(mapChoice.open)mapChoice.close();
   activeRoute=hash;
   browse.hidden=hash!=='browse';page.hidden=!browse.hidden;
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+(hash.startsWith('stylist/')||hash.startsWith('booking/')||hash.startsWith('link/')?'browse':hash)?'page':'false'));
   const s=stylists.find(s=>s.id===hash.split('/')[1]);
-  if(hash==='browse'){renderBrowse();requestAnimationFrame(()=>{$('#results').scrollTop=listScroll;window.scrollTo(0,scroll)});return}
+  if(hash==='browse'){document.title='Find an LA hairstylist | The Texture Guide';renderBrowse();requestAnimationFrame(()=>{$('#results').scrollTop=listScroll;window.scrollTo(0,scroll);if(oldRoute && oldRoute!==hash){const previous=stylists.find(s=>s.id===oldRoute.split('/')[1]);(previous && document.querySelector('[data-card="'+previous.id+'"] h3 a') || $('#count')).focus({preventScroll:true})}});return}
   if(hash.startsWith('stylist/')&&s){profile(s)}
   else if(hash.startsWith('link/')&&s){
     const labels={contact:'Contact info',website:'Website',instagram:'Instagram',tiktok:'TikTok'};
@@ -615,6 +622,7 @@ function route(){
   else if(hash==='saved'){const items=stylists.filter(s=>saved.includes(s.id));page.innerHTML='<div class="profile"><h1>Saved stylists</h1><p>Saved in this browser.</p>'+(items.length?items.map(s=>card(s)).join(''):'<p>Save stylists you’d like to come back to.</p><a class="primary" href="#browse">Browse stylists</a>')+'</div>'}
   else page.innerHTML='<div class="profile"><h1>About the guide</h1><p>A Los Angeles directory for finding stylists who work with natural and chemically treated hair.</p>'+(sampleMode ? '<p>This preview uses fictional profiles and approximate locations.</p>' : '')+'<button class="primary" data-recommend>Recommend a stylist</button></div>';
   window.scrollTo(0,0);
+  const heading=page.querySelector("h1"); if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});document.title=heading.textContent+" | The Texture Guide";}
 }
 function toast(message,link=false){
   clearTimeout(toastTimer);
@@ -664,7 +672,7 @@ document.addEventListener('click',e=>{
     const current = Math.round(track.scrollLeft / track.clientWidth);
     const index = d.galleryStep ? current + Number(d.galleryStep) : Number(d.galleryIndex);
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    track.scrollTo({left:index * track.clientWidth, behavior});
+    track.scrollTo({left:index * track.clientWidth, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':behavior});
     return;
   }
 
