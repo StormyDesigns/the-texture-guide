@@ -429,11 +429,13 @@ function serviceMenu(stylist){
   if (!sampleMode) {
     return services(stylist).map(service=>{
       const {name,description,extras}=stylist.details.find(item=>item.name===service)||{name:service};
-      if(!description && !extras)return '<p class="service-row">'+escapeHTML(quickServices.find(([,v])=>v===name)?.[0]||name)+'</p>';
+      const gallery=stylist.photos.map(id=>photoCatalog[id]).filter(photo=>photo.service===name)
+        .map(photo=>'<img loading="lazy" style="width:100%;height:auto;border-radius:12px" src="'+photo.src+'" alt="'+photo.caption+'">').join('');
+      if(!description && !extras && !gallery)return '<p class="service-row">'+escapeHTML(quickServices.find(([,v])=>v===name)?.[0]||name)+'</p>';
       return (
       '<details class="service-detail"><summary>'+escapeHTML(name)+'</summary>'+
       (description ? '<p>'+escapeHTML(description)+'</p>' : '')+
-      (extras ? '<p><strong>Add-ons</strong><br>'+escapeHTML(extras)+'</p>' : '')+'</details>');
+      (extras ? '<p><strong>Add-ons</strong><br>'+escapeHTML(extras)+'</p>' : '')+gallery+'</details>');
     }).join('');
   }
   return services(stylist).map((name, index) => {
@@ -590,6 +592,10 @@ function profile(s){
 
 }
 let activeRoute='';
+document.querySelector('.skip-main')?.addEventListener('click',event=>{
+  event.preventDefault();
+  document.querySelector('main').focus();
+});
 function route(){
   const hash=location.hash.slice(1)||'browse';
   if(activeRoute==='browse'&&hash!=='browse'){scroll=window.scrollY;listScroll=$('#results').scrollTop}
@@ -747,7 +753,9 @@ async function loadDirectory() {
     const tags = [...new Set([...(p.tags || []).filter(tag => typeof tag === 'string').map(edited), ...details.map(service => service.name.trim())])];
     const photos = (p.photos || []).filter(src => typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(src)).map((src,index) => {
       const id = slug + '-' + index;
-      photoCatalog[id] = {src,caption:'Portfolio photo '+(index+1)};
+      const info=p.photoInfo?.[index] || {};
+      const service=edited(info.service||'');
+      photoCatalog[id] = {src,service,caption:escapeHTML(info.alt?.trim() || (service||'Portfolio')+' photo '+(index+1))};
       return id;
     });
     stylists.push({id:slug,name:p.name.trim(),area,otherServices:tags,terms:'',hair:[],details,photos,
