@@ -62,6 +62,14 @@ button.address-link{display:inline;padding:0;border:0;border-radius:0;background
 #map-choice a{background:var(--ink);color:var(--paper);text-decoration:none;font-weight:600}
 #map-choice::backdrop{background:#21101f77}
 </style>
+<style>
+.skip-main{position:fixed;top:8px;left:8px;z-index:99999;background:white;color:#251c19;padding:14px;transform:translateY(-160%)}
+.skip-main:focus{transform:none}
+:focus-visible{outline:3px solid #124da0!important;outline-offset:3px;box-shadow:0 0 0 3px white!important;scroll-margin-block:110px}
+button,input,select,textarea{min-height:24px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+<a class="skip-main" href="#main-content">Skip to main content</a>
 <header><a class="brand" href="#browse">The Texture Guide</a><button id="site-menu" type="button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog" aria-controls="mobile-menu">☰</button><nav id="main-nav" aria-label="Main navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></header><dialog id="mobile-menu" aria-labelledby="mobile-menu-title"><div class="drawer-heading"><h2 id="mobile-menu-title">Menu</h2><button type="button" data-close autofocus>Close</button></div><nav aria-label="Mobile navigation"><a href="#browse">Browse</a><a href="#saved">Saved</a><a href="#about">About</a><a href="/studio/">Submit your business</a><a href="/studio/?login=1">Stylist login</a></nav></dialog>
 <style>
 #browse .intro p{margin:.3rem 0 0;font-size:1rem;color:#634b57}
@@ -91,7 +99,7 @@ button.address-link{display:inline;padding:0;border:0;border-radius:0;background
  #browse .intro p{font-size:.9rem}
 }
 </style>
-<main><section id="browse"><div class="browse-hero"><div class="intro"><h1>Find your LA hairstylist.</h1><p>Discover LA hairstylists who specialize in natural and textured hair.</p></div>
+<main tabindex="-1" id="main-content"><section id="browse"><div class="browse-hero"><div class="intro"><h1>Find your LA hairstylist.</h1><p>Discover LA hairstylists who specialize in natural and textured hair.</p></div>
 <form class="toolbar" id="stylist-search" role="search"><label><input aria-label="Search stylists" id="query" type="search" placeholder="Search by stylist, service or neighborhood"></label><button class="primary" type="submit">Search</button>
 <select name="service" aria-label="Service"><option value="">All services</option></select>
 <select name="area" aria-label="Area or neighborhood"><option value="">All areas</option></select>
@@ -103,4 +111,4 @@ button.address-link{display:inline;padding:0;border:0;border-radius:0;background
 <dialog id="recommend-dialog"><form id="recommend-form"><div class="bar"><h2>Recommend a stylist</h2><button type="button" data-close>Close</button></div><p>Preview submissions stay in this browser.</p><label>Stylist or salon name<input name="name" required></label><label>Public website, social, or booking link<input name="link" type="url" required></label><label>Service<input name="service"></label><label>Neighborhood<input name="neighborhood"></label><button class="primary">Save recommendation</button></form></dialog>
 <dialog id="gallery-dialog" aria-labelledby="gallery-title"><div class="gallery-header"><h2 id="gallery-title">Portfolio photos</h2><button data-close autofocus>Close</button></div><div class="gallery-grid"></div></dialog>
 <dialog id="photo-dialog" aria-label="Enlarged portfolio photo"><div class="viewer-bar"><strong>Portfolio photos</strong><button data-close autofocus>Close</button></div><div class="viewer-track" tabindex="0" aria-label="Swipe through portfolio photos"></div><div class="viewer-controls"><button data-photo-step="-1" aria-label="Previous photo">‹</button><span aria-live="polite"></span><button data-photo-step="1" aria-label="Next photo">›</button></div></dialog><div id="toast" role="status"></div>
-<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=numbered-titles-1"></script></html>
+<script src="/vendor/leaflet.min.js"></script><script src="/service-categories.js?v=curly-cuts"></script><script src="/site-menu.js"></script><script src="/app.js?v=service-galleries-2"></script></html>
