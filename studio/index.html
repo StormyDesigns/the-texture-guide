@@ -17,8 +17,16 @@
 <link rel="stylesheet" href="/style.css?v=active-nav">
 <link rel="stylesheet" href="/studio.css?v=submission-recovery">
 <link rel="stylesheet" href="/launch-nav.css?v=menu-links">
+<style>
+.skip-main{position:fixed;top:8px;left:8px;z-index:99999;background:white;color:#251c19;padding:14px;transform:translateY(-160%)}
+.skip-main:focus{transform:none}
+:focus-visible{outline:3px solid #124da0!important;outline-offset:3px;box-shadow:0 0 0 3px white!important;scroll-margin-block:110px}
+button,input,select,textarea{min-height:24px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+<a class="skip-main" href="#main-content">Skip to main content</a>
 <header><a class="brand" href="/">The Texture Guide</a><nav class="launch-nav" aria-label="Main navigation"><a href="/about/">About</a><a href="/studio/" aria-current="page">Submit your business</a></nav></header>
-<main class="studio">
+<main tabindex="-1" id="main-content" class="studio">
   <div class="studio-intro">
     <h1>Submit your business</h1>
     <p>Build and preview your listing, then submit it for approval. You can update it at any time.</p>
@@ -85,12 +93,15 @@
         <div aria-describedby="services-error" id="studio-service-tags" class="quick-rail" role="group" aria-label="Service categories"></div>
         <div id="services"></div>
         <button type="button" id="add-service">Add a service</button>
+        <button type="button" data-preset="Relaxers">Add relaxer</button>
+        <button type="button" data-preset="Perms">Add perm</button>
       </section>
       <section aria-labelledby="portfolio-title">
         <h2 id="portfolio-title">Portfolio</h2>
         <p>Choose a clear, well-lit photo of a finished hairstyle as your cover. Center the hair for the square directory crop. Save portraits for the rest of your gallery and avoid flyers or large logos.</p>
+        <label>Upload photos to<select id="photo-target"></select></label>
         <label>Add photos<input type="file" id="upload" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple aria-describedby="portfolio-limit"></label>
-        <small id="portfolio-limit">Choose up to 8 portfolio photos. HEIC photos need a browser that supports them.</small>
+        <small id="portfolio-limit">Add up to 10 photos per named service and 10 general photos. Add a service name above to see it here. HEIC photos need a browser that supports them.</small>
         <div id="portfolio-feedback" role="status"></div>
         <div id="photos"></div>
       </section>
@@ -109,8 +120,8 @@
   </div>
 </main>
 <script src="/service-categories.js?v=curly-cuts"></script>
-<script type="module" src="/studio.js?v=listing-facts-1"></script>
-<script type="module" src="/studio-auth.js?v=submission-recovery"></script>
+<script type="module" src="/studio.js?v=service-galleries-2"></script>
+<script type="module" src="/studio-auth.js?v=service-galleries-2"></script>
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b730bbb526694751a66dcb865cb62ca6"}'></script>
 <!-- End Cloudflare Web Analytics -->
