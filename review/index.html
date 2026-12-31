@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <title>Review submissions | The Texture Guide</title>
 <link rel="stylesheet" href="/launch.css?v=shared-launch-nav">
-<link rel="stylesheet" href="/review.css?v=information-layout">
+<link rel="stylesheet" href="/review.css?v=status-counts-1">
 <header><a class="brand" href="/">The Texture Guide</a><button class="button" id="sign-out" hidden>Sign out</button></header>
 <main>
   <h1>Review submissions</h1>
@@ -37,9 +37,15 @@
     </form>
   </dialog>
   <section id="queue" hidden aria-label="Stylist submissions">
+    <dl class="review-counts" aria-label="Submission counts">
+      <div><dt>Total submissions</dt><dd id="count-all">0</dd></div>
+      <div data-status="pending"><dt>Pending</dt><dd id="count-pending">0</dd></div>
+      <div data-status="approved"><dt>Approved</dt><dd id="count-approved">0</dd></div>
+      <div data-status="declined"><dt>Changes requested</dt><dd id="count-declined">0</dd></div>
+    </dl>
     <label>Review status <select id="status-filter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="declined">Changes requested</option><option value="all">All</option></select></label>
     <div id="submissions"></div>
   </section>
 </main>
-<script type="module" src="/review.js?v=listing-facts-1"></script>
+<script type="module" src="/review.js?v=status-counts-1"></script>
 </html>
