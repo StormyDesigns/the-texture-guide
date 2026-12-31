@@ -167,3 +167,7 @@ input::placeholder{color:#634a57;opacity:1}
 #results .card-photo-dots button{flex-shrink:0}
 #results .card h3, #results .card a{overflow-wrap:anywhere}
 @media(max-width:360px){.profile-tabs{white-space:normal}.profile-tabs button{min-width:24px}.card>div:last-child{min-width:0}}
+
+/* Portfolio navigation is arrows-only, including touchscreens. */
+.card-photo-dots,.card-photo-track figcaption,#photo-dialog figcaption,.portfolio-cover span{display:none!important}
+@media(pointer:coarse){.card-portfolio .card-photo-control{display:block}}
