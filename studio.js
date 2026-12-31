@@ -53,6 +53,7 @@ serviceTags.addEventListener('click', event => {
     ? listing.serviceTags.filter(value => value !== category)
     : [...listing.serviceTags, category];
   button.setAttribute('aria-pressed', String(!selected));
+  renderPhotos();
   refresh();
 });
 
@@ -99,10 +100,34 @@ function renderServices() {
 
 const destination = document.querySelector('#photo-target') || document.createElement('select');
 const countFor = id => listing.photos.filter(p=>(p.service||'')===id).length;
+const serviceKey = value => normalizeServiceName(String(value || '')).trim().toLowerCase();
+const categoryPrefix = 'category:';
+function portfolioTargets() {
+  const targets = listing.services.filter(s=>s.name.trim()).map(s=>({id:s.id,name:s.name}));
+  for (const [label,value] of quickServices) {
+    if (!listing.serviceTags.includes(value)) continue;
+    const existing = targets.find(s=>[serviceKey(value),serviceKey(label)].includes(serviceKey(s.name)));
+    if (existing) existing.name = label;
+    else targets.push({id:categoryPrefix+value,name:label});
+  }
+  return targets;
+}
+// Convert a category to a normal named service only when a photo is assigned.
+function materializeTarget(id) {
+  if (!id.startsWith(categoryPrefix)) return id;
+  const value = id.slice(categoryPrefix.length);
+  const label = quickServices.find(([,v])=>v===value)?.[0] || value;
+  const existing = listing.services.find(s=>[serviceKey(value),serviceKey(label)].includes(serviceKey(s.name)));
+  if (existing) return existing.id;
+  const service = {id:crypto.randomUUID(),name:value,description:'',extras:'',saved:true};
+  listing.services.push(service);
+  renderServices();
+  return service.id;
+}
 function updateTargets() {
   const current = destination.value;
   destination.replaceChildren(new Option('General portfolio ('+countFor('')+'/10)',''));
-  for (const service of listing.services.filter(s=>s.name.trim())) {
+  for (const service of portfolioTargets()) {
     destination.add(new Option(service.name+' ('+countFor(service.id)+'/10)',service.id));
   }
   destination.value = Array.from(destination.options).some(o=>o.value===current) ? current : '';
@@ -116,7 +141,7 @@ function renderPhotos() {
         <label>Service for photo ${index + 1}
           <select data-photo-service="${index}">
             <option value="">General portfolio</option>
-            ${listing.services.filter(service => service.name.trim()).map(service =>
+            ${portfolioTargets().map(service =>
               `<option value="${escape(service.id)}" ${photo.service === service.id ? 'selected' : ''}>${escape(service.name)}</option>`).join('')}
           </select>
         </label>
@@ -162,8 +187,7 @@ function renderPreview() {
   const note = houseCalls ? 'House calls only' : /after booking|upon booking/i.test(listing.address || '')
     ? 'Exact address shared after booking.' : 'Contact the stylist for the street address.';
   const gallery = orderedPhotos.map(photo => {
-    const service = listing.services.find(item => item.id === photo.service);
-    return `<figure><img src="${escape(photo.src)}" alt="${escape(photo.alt||service?.name||'Portfolio photo')}">${service?.name ? `<figcaption>${escape(service.name)}</figcaption>` : ''}</figure>`;
+    return `<figure><img src="${escape(photo.src)}" alt="${escape(photo.alt||'Portfolio photo')}"></figure>`;
   });
   const panels = {
     Work: gallery.length ? `<div class="preview-thumbs">${gallery.join('')}</div>` : '<p>Add portfolio photos to preview your work.</p>',
@@ -264,8 +288,9 @@ photos.addEventListener('change', event => {
     portfolioFeedback.textContent='That service already has 10 photos. Remove one first.';
     return;
   }
-  listing.photos[index].service = event.target.value;
-  updateTargets();
+  listing.photos[index].service = materializeTarget(event.target.value);
+  renderPhotos();
+  photos.querySelector('[data-photo-service="'+index+'"]')?.focus({preventScroll:true});
   portfolioFeedback.textContent='Photo moved.';
   refresh();
 });
@@ -349,7 +374,7 @@ async function decodePortfolioImage(file) {
 }
 
 portfolioUpload.addEventListener('change', async () => {
-  const target=destination.value;
+  let target=destination.value;
   const files = Array.from(portfolioUpload.files);
   if (!files.length) return;
 
@@ -376,7 +401,9 @@ portfolioUpload.addEventListener('change', async () => {
         } finally {
           image.close?.();
         }
-        listing.photos.push({src:canvas.toDataURL('image/jpeg', .76), cover:!listing.photos.length, service:target});
+        const src=canvas.toDataURL('image/jpeg', .76);
+        target=materializeTarget(target);
+        listing.photos.push({src, cover:!listing.photos.length, service:target});
         added++;
       } catch {
         failed++;
@@ -385,6 +412,7 @@ portfolioUpload.addEventListener('change', async () => {
 
     if (added) {
       renderPhotos();
+      destination.value=target;
       refresh();
     }
     const messages = [];
