@@ -93,7 +93,9 @@ function renderServices() {
       <label>Service name *<input data-field="name" maxlength="100" value="${escape(service.name)}"></label>
       <label>What’s included<textarea data-field="description" rows="2" maxlength="500">${escape(service.description)}</textarea></label>
       <label>Add-ons<textarea data-field="extras" rows="2" maxlength="300">${escape(service.extras)}</textarea></label>
-      <button type="button" class="primary" data-save-service="${index}">Save service</button>`}
+      `}
+      <div class="service-photo-editor" data-service-photos="${escape(service.id)}"></div>
+      ${service.saved ? '' : `<button type="button" class="primary" data-save-service="${index}">Save service</button>`}
       <button type="button" data-remove-service="${index}">Remove service</button>
     </fieldset>`).join('');
 }
@@ -132,9 +134,8 @@ function updateTargets() {
   }
   destination.value = Array.from(destination.options).some(o=>o.value===current) ? current : '';
 }
-function renderPhotos() {
-  updateTargets();
-  photos.innerHTML = listing.photos.map((photo, index) => `
+function photoRow(photo, index) {
+  return `
     <div class="photo-row">
       <img src="${escape(photo.src)}" alt="${escape(photo.alt||'Portfolio photo '+(index+1))}">
       <div>
@@ -151,7 +152,40 @@ function renderPhotos() {
           <button type="button" data-remove-photo="${index}">Remove photo</button>
         </div>
       </div>
-    </div>`).join('');
+    </div>`;
+}
+const categoryPhotoUploads = document.querySelector('#category-photo-uploads');
+function inlinePhotos(target, name, canUpload = true) {
+  const count = countFor(target);
+  const disabled = !canUpload || portfolioUpload.disabled || count >= 10;
+  return `<div class="service-photo-heading"><strong>Service photos</strong><span>${count}/10</span></div>
+    <label class="inline-photo-label">Add photos for ${escape(name || 'this service')}
+      <input type="file" data-service-upload="${escape(target)}" accept="${escape(portfolioUpload.accept)}" multiple ${disabled ? 'disabled' : ''}>
+    </label>
+    <p class="service-photo-hint">${!canUpload ? 'Enter a service name to add photos.' : count >= 10 ? 'Photo limit reached.' : 'Add up to 10 photos.'}</p>
+    <p class="inline-photo-feedback" role="status" data-upload-feedback="${escape(target)}"></p>
+    ${listing.photos.map((photo,index) => photo.service === target ? photoRow(photo,index) : '').join('')}`;
+}
+function renderPhotos() {
+  updateTargets();
+  categoryPhotoUploads.innerHTML = portfolioTargets().filter(target=>target.id.startsWith(categoryPrefix)).map(target=>
+    `<fieldset class="category-photo-card"><legend>${escape(target.name)}</legend><div class="service-photo-editor">${inlinePhotos(target.id,target.name)}</div></fieldset>`
+  ).join('');
+  for (const group of services.querySelectorAll('[data-service-photos]')) {
+    const service = listing.services.find(item=>item.id===group.dataset.servicePhotos);
+    if (service) group.innerHTML = inlinePhotos(service.id, service.name, Boolean(service.name.trim()));
+  }
+  photos.innerHTML = listing.photos.map((photo,index)=>!photo.service || !listing.services.some(item=>item.id===photo.service) ? photoRow(photo,index) : '').join('');
+}
+function photoFeedback(target) {
+  return [...form.querySelectorAll('[data-upload-feedback]')].find(node=>node.dataset.uploadFeedback===target) || portfolioFeedback;
+}
+function syncUploadDisabled() {
+  for (const input of form.querySelectorAll('[data-service-upload]')) {
+    const id=input.dataset.serviceUpload;
+    const service=listing.services.find(item=>item.id===id);
+    input.disabled=portfolioUpload.disabled || countFor(id)>=10 || Boolean(service && !service.name.trim());
+  }
 }
 
 let activePreviewTab = 'Work';
@@ -280,18 +314,18 @@ form.addEventListener('input', event => {
   refresh();
 });
 
-photos.addEventListener('change', event => {
+form.addEventListener('change', event => {
   const index = event.target.dataset.photoService;
   if (index === undefined) return;
-  if(countFor(event.target.value)>=10){
+  if(portfolioUpload.disabled || (event.target.value !== (listing.photos[index].service||'') && countFor(event.target.value)>=10)){
     event.target.value=listing.photos[index].service||'';
-    portfolioFeedback.textContent='That service already has 10 photos. Remove one first.';
+    photoFeedback(listing.photos[index].service||'').textContent=portfolioUpload.disabled ? 'Wait for uploads to finish.' : 'That service already has 10 photos. Remove one first.';
     return;
   }
   listing.photos[index].service = materializeTarget(event.target.value);
   renderPhotos();
-  photos.querySelector('[data-photo-service="'+index+'"]')?.focus({preventScroll:true});
-  portfolioFeedback.textContent='Photo moved.';
+  form.querySelector('[data-photo-service="'+index+'"]')?.focus({preventScroll:true});
+  photoFeedback(listing.photos[index].service||'').textContent='Photo moved.';
   refresh();
 });
 
@@ -309,9 +343,11 @@ form.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button) return;
   const {removeService, removePhoto, cover, editService, saveService} = button.dataset;
+  const removedPhotoTarget = removePhoto !== undefined ? listing.photos[removePhoto]?.service || '' : '';
   if (editService !== undefined) {
     listing.services[editService].saved = false;
     renderServices();
+    renderPhotos();
     services.children[editService].querySelector('input').focus();
     return;
   }
@@ -329,6 +365,7 @@ form.addEventListener('click', async event => {
       return;
     }
     renderServices();
+    renderPhotos();
     services.children[saveService].querySelector('[data-edit-service]').focus();
     return;
   }
@@ -349,8 +386,12 @@ form.addEventListener('click', async event => {
   } else return;
   renderPhotos();
   refresh();
-  if(cover!==undefined) photos.querySelector('[data-cover="'+cover+'"]')?.focus();
-  if(removePhoto!==undefined) (photos.querySelector('[data-remove-photo="'+Math.min(Number(removePhoto),listing.photos.length-1)+'"]')||portfolioUpload).focus();
+  if(cover!==undefined) form.querySelector('[data-cover="'+cover+'"]')?.focus();
+  if(removePhoto!==undefined) {
+    const group = [...form.querySelectorAll('[data-service-upload]')].find(input=>input.dataset.serviceUpload===removedPhotoTarget);
+    const nextPhoto = listing.photos.findIndex(photo=>(photo.service||'')===removedPhotoTarget);
+    (form.querySelector('[data-remove-photo="'+nextPhoto+'"]') || group || portfolioUpload).focus();
+  }
   if(removeService!==undefined) document.querySelector('#add-service').focus();
 });
 
@@ -373,13 +414,22 @@ async function decodePortfolioImage(file) {
   }
 }
 
-portfolioUpload.addEventListener('change', async () => {
-  let target=destination.value;
-  const files = Array.from(portfolioUpload.files);
-  if (!files.length) return;
+form.addEventListener('change', event => {
+  const input=event.target;
+  if (input !== portfolioUpload && input.dataset.serviceUpload === undefined) return;
+  const inline = input !== portfolioUpload;
+  const target = inline ? input.dataset.serviceUpload : destination.value;
+  const files = Array.from(input.files || []);
+  input.value = '';
+  if (files.length) uploadPhotos(target, files, inline);
+});
 
+async function uploadPhotos(target, files, inline) {
+  if (portfolioUpload.disabled) return;
+  const initialTarget=target;
   destination.disabled = portfolioUpload.disabled = true;
-  portfolioFeedback.textContent = 'Preparing photos…';
+  syncUploadDisabled();
+  (inline ? photoFeedback(target) : portfolioFeedback).textContent = 'Preparing photos…';
   let added = 0;
   let failed = 0;
   let limitReached = false;
@@ -419,12 +469,17 @@ portfolioUpload.addEventListener('change', async () => {
     if (added) messages.push(`Added ${added} ${added === 1 ? 'photo' : 'photos'}.`);
     if (failed) messages.push(`${failed} ${failed === 1 ? 'photo couldn’t' : 'photos couldn’t'} be opened. Try JPEG, PNG, or WebP.`);
     if (limitReached) messages.push('You can add up to 10 photos per service. Extra files were skipped.');
-    portfolioFeedback.textContent = messages.join(' ');
+    (inline ? photoFeedback(added ? target : initialTarget) : portfolioFeedback).textContent = messages.join(' ');
   } finally {
     portfolioUpload.value = '';
     destination.disabled = portfolioUpload.disabled = false;
+    syncUploadDisabled();
+    if (inline && added) {
+      const firstNewPhoto=listing.photos.findIndex(photo=>(photo.service||'')===target && !photo.alt);
+      form.querySelector('[data-alt="'+firstNewPhoto+'"]')?.focus();
+    }
   }
-});
+}
 
 async function save(status, message) {
   if (portfolioUpload.disabled) {
@@ -482,9 +537,9 @@ form.addEventListener('submit', async event => {
   }
   const missing=listing.photos.findIndex(photo=>!photo.alt?.trim());
   if(missing!==-1){
-    const input=photos.querySelector('[data-alt="'+missing+'"]');
+    const input=form.querySelector('[data-alt="'+missing+'"]');
     input.setAttribute('aria-invalid','true');
-    portfolioFeedback.textContent='Describe photo '+(missing+1)+' before submitting your listing.';
+    photoFeedback(listing.photos[missing].service||'').textContent='Describe photo '+(missing+1)+' before submitting your listing.';
     input.focus();return;
   }
   listing.submissionRequestId ||= crypto.randomUUID();
