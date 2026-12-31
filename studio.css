@@ -97,3 +97,14 @@
 #portfolio-limit{display:block;font-family:inherit;font-size:1rem;font-weight:700;line-height:1.45;letter-spacing:normal;margin:.3rem 0 .65rem}
 #photo-description-help{line-height:1.45;margin:.4rem 0 .75rem}
 .studio-photo-count{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+
+.service-photo-editor{margin:.85rem 0;padding:.75rem;border:1px solid var(--line);border-radius:.55rem;background:var(--paper);min-width:0}
+.service-photo-heading{display:flex;justify-content:space-between;gap:.5rem;align-items:center;flex-wrap:wrap}
+.service-photo-heading span{font-size:.875rem;font-weight:650;font-variant-numeric:tabular-nums}
+.studio .inline-photo-label{margin:.55rem 0 .25rem;font-size:.95rem}
+.service-photo-hint,.inline-photo-feedback{font-size:.875rem;line-height:1.4;margin:.2rem 0}
+.inline-photo-feedback:empty{display:none}
+.category-photo-card .service-photo-editor{background:transparent;border:0;padding:0;margin:.3rem 0}
+.service-photo-editor .photo-row{border-top:1px solid var(--line);padding-top:.75rem}
+.service-photo-editor .photo-row input,.service-photo-editor .photo-row select{font-size:.9rem}
+@media(max-width:500px){.service-photo-editor .photo-row{grid-template-columns:1fr}.service-photo-editor .photo-row img{width:100%;height:auto;max-height:180px;object-fit:contain;background:#eee3eb}}
