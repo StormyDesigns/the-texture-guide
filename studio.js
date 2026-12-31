@@ -146,7 +146,7 @@ function photoRow(photo, index) {
               `<option value="${escape(service.id)}" ${photo.service === service.id ? 'selected' : ''}>${escape(service.name)}</option>`).join('')}
           </select>
         </label>
-        <label>Describe photo ${index+1} for screen readers (required)<input data-alt="${index}" required maxlength="180" aria-describedby="photo-description-help" value="${escape(photo.alt||'')}"></label>
+        <label>Describe photo ${index+1} for screen readers (required)<input data-alt="${index}" required maxlength="180" value="${escape(photo.alt||'')}"></label>
         <div class="photo-controls">
           <button type="button" data-cover="${index}" aria-pressed="${photo.cover}">${photo.cover ? 'Cover photo' : 'Set as cover'}</button>
           <button type="button" data-remove-photo="${index}">Remove photo</button>
@@ -166,6 +166,23 @@ function inlinePhotos(target, name, canUpload = true) {
     <p class="inline-photo-feedback" role="status" data-upload-feedback="${escape(target)}"></p>
     ${listing.photos.map((photo,index) => photo.service === target ? photoRow(photo,index) : '').join('')}`;
 }
+function renderPhotoReview() {
+  const grid=document.querySelector('#photo-review-grid');
+  const count=document.querySelector('#photo-review-count');
+  count.textContent=listing.photos.length ? listing.photos.length+' '+(listing.photos.length===1?'photo':'photos')+' added' : 'No photos added yet.';
+  grid.innerHTML=listing.photos.map((photo,index)=>{
+    const service=listing.services.find(item=>item.id===photo.service);
+    const name=portfolioTargets().find(item=>item.id===photo.service)?.name || service?.name || 'General portfolio';
+    return `<div class="photo-review-item${photo.cover?' is-cover':''}">
+      <img src="${escape(photo.src)}" alt="${escape(photo.alt||'Portfolio photo '+(index+1))}">
+      <div class="photo-review-item-details">
+        <span>${escape(name)}</span>
+        <button type="button" data-cover="${index}" aria-pressed="${Boolean(photo.cover)}" aria-label="${photo.cover?'Current cover photo':'Set as cover photo'}: ${escape(name)}, photo ${index+1}">${photo.cover?'✓ Cover photo':'Set as cover'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 function renderPhotos() {
   updateTargets();
   categoryPhotoUploads.innerHTML = portfolioTargets().filter(target=>target.id.startsWith(categoryPrefix)).map(target=>
@@ -176,6 +193,7 @@ function renderPhotos() {
     if (service) group.innerHTML = inlinePhotos(service.id, service.name, Boolean(service.name.trim()));
   }
   photos.innerHTML = listing.photos.map((photo,index)=>!photo.service || !listing.services.some(item=>item.id===photo.service) ? photoRow(photo,index) : '').join('');
+  renderPhotoReview();
 }
 function photoFeedback(target) {
   return [...form.querySelectorAll('[data-upload-feedback]')].find(node=>node.dataset.uploadFeedback===target) || portfolioFeedback;
@@ -302,7 +320,7 @@ function refresh() {
 
 form.addEventListener('input', event => {
   const input = event.target;
-  if (input.dataset.alt !== undefined) {listing.photos[input.dataset.alt].alt = input.value; if(input.value.trim())input.removeAttribute("aria-invalid");}
+  if (input.dataset.alt !== undefined) {listing.photos[input.dataset.alt].alt = input.value; if(input.value.trim())input.removeAttribute("aria-invalid"); const reviewImage=document.querySelectorAll('#photo-review-grid img')[Number(input.dataset.alt)]; if(reviewImage)reviewImage.alt=input.value.trim()||'Portfolio photo '+(Number(input.dataset.alt)+1);}
   else if (fields.includes(input.name)) {
     listing[input.name] = input.value;
     if (input.name === 'locationType') syncLocationFields();
@@ -343,6 +361,7 @@ form.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button) return;
   const {removeService, removePhoto, cover, editService, saveService} = button.dataset;
+  const reviewChoice=Boolean(button.closest('#photo-review-grid'));
   const removedPhotoTarget = removePhoto !== undefined ? listing.photos[removePhoto]?.service || '' : '';
   if (editService !== undefined) {
     listing.services[editService].saved = false;
@@ -386,7 +405,7 @@ form.addEventListener('click', async event => {
   } else return;
   renderPhotos();
   refresh();
-  if(cover!==undefined) form.querySelector('[data-cover="'+cover+'"]')?.focus();
+  if(cover!==undefined) (reviewChoice ? document.querySelector('#photo-review-grid') : form).querySelector('[data-cover="'+cover+'"]')?.focus({preventScroll:true});
   if(removePhoto!==undefined) {
     const group = [...form.querySelectorAll('[data-service-upload]')].find(input=>input.dataset.serviceUpload===removedPhotoTarget);
     const nextPhoto = listing.photos.findIndex(photo=>(photo.service||'')===removedPhotoTarget);
