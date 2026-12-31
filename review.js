@@ -240,7 +240,17 @@ $('#feedback-form').addEventListener('submit', async event => {
   }
 });
 
+function updateCounts() {
+  const counts = {pending:0, approved:0, declined:0};
+  for (const row of submissions) {
+    if (Object.hasOwn(counts, row.review_status)) counts[row.review_status]++;
+  }
+  $('#count-all').textContent = submissions.length;
+  for (const [status, count] of Object.entries(counts)) $('#count-' + status).textContent = count;
+}
+
 function render() {
+  updateCounts();
   const rows = submissions.filter(row => filter.value === 'all' || row.review_status === filter.value);
   list.replaceChildren();
   if (!rows.length) list.append(element('p', 'No submissions match this status.'));
@@ -299,6 +309,7 @@ async function showSession(session) {
     emailDraft.hidden = true;
     $('#email-draft').removeAttribute('href');
     submissions = [];
+    updateCounts();
     list.replaceChildren();
     codeStep.hidden = true;
     form.reset();
