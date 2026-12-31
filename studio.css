@@ -92,3 +92,8 @@
 #listing-status-title{scroll-margin-top:6rem}
 #draft-state{margin:.75rem 0 0;font-size:.9rem}
 #listing-review-note{white-space:pre-wrap}
+
+/* Match helper copy to the portfolio body typography. */
+#portfolio-limit{display:block;font-family:inherit;font-size:1rem;font-weight:700;line-height:1.45;letter-spacing:normal;margin:.3rem 0 .65rem}
+#photo-description-help{line-height:1.45;margin:.4rem 0 .75rem}
+.studio-photo-count{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
