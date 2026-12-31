@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="The Texture Guide. Find a stylist who gets your hair. Launching first in Los Angeles.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css?v=active-nav">
-<link rel="stylesheet" href="/studio.css?v=inline-service-photos-1">
+<link rel="stylesheet" href="/studio.css?v=photo-review-1">
 <link rel="stylesheet" href="/launch-nav.css?v=menu-links">
 <style>
 .skip-main{position:fixed;top:8px;left:8px;z-index:99999;background:white;color:#251c19;padding:14px;transform:translateY(-160%)}
@@ -102,8 +102,14 @@ button,input,select,textarea{min-height:24px}
         <label>Upload photos to<select id="photo-target"></select></label>
         <label>Add photos<input type="file" id="upload" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple aria-describedby="portfolio-limit"></label>
         <small id="portfolio-limit">Upload up to 10 general portfolio photos. Service photos can also be added directly above.</small>
-        <p id="photo-description-help">Describe the visible hairstyle, length, texture, color and other useful details. Example: Shoulder-length dark curls with a side part. Avoid names or guesses about the person.</p><div id="portfolio-feedback" role="status"></div>
+        <div id="portfolio-feedback" role="status"></div>
         <div id="photos"></div>
+        <div class="photo-review" aria-labelledby="photo-review-title">
+          <h3 id="photo-review-title">Review your photos</h3>
+          <p>Choose the photo clients will see first on your listing.</p>
+          <p id="photo-review-count" role="status"></p>
+          <div id="photo-review-grid"></div>
+        </div>
       </section>
       <div class="studio-actions">
         <button type="button" id="save">Save draft</button>
@@ -121,7 +127,7 @@ button,input,select,textarea{min-height:24px}
 </main>
 <footer class="accessibility-footer"><a href="/accessibility/">Accessibility and feedback</a></footer>
 <script src="/service-categories.js?v=curly-cuts"></script>
-<script type="module" src="/studio.js?v=inline-service-photos-1"></script>
+<script type="module" src="/studio.js?v=photo-review-1"></script>
 <script type="module" src="/studio-auth.js?v=auth-focus-4"></script>
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b730bbb526694751a66dcb865cb62ca6"}'></script>
