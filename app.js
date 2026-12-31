@@ -153,10 +153,7 @@ function cardPortfolio(stylist, preview){
   ).join('');
   const controls = photos.length > 1
     ? '<button class="card-photo-control previous" type="button" data-gallery-step="-1" aria-label="Previous photo" aria-disabled="true">‹</button>'+
-      '<button class="card-photo-control next" type="button" data-gallery-step="1" aria-label="Next photo">›</button>'+
-      '<div class="card-photo-dots" role="group" aria-label="Choose portfolio photo">'+photos.map((_, index) =>
-        '<button type="button" data-gallery-index="'+index+'" aria-label="Photo '+(index+1)+' of '+photos.length+'" aria-pressed="'+(index===0)+'"></button>'
-      ).join('')+'</div>'
+      '<button class="card-photo-control next" type="button" data-gallery-step="1" aria-label="Next photo">›</button>'
     : '';
   return '<div class="card-portfolio" role="group" aria-label="'+escapeHTML(name)+' portfolio"><div class="card-photo-track">'+slides+'</div>'+controls+'</div>';
 }
@@ -703,7 +700,7 @@ document.addEventListener('click',e=>{
     const index=Number(d.openPhoto);
     const dialog=$('#photo-dialog');
     const track=dialog.querySelector('.viewer-track');
-    track.innerHTML=photos.map(photo=>'<figure><img src="'+photo.src+'" alt="'+photo.caption+'"><figcaption>'+photo.caption+'</figcaption></figure>').join('');
+    track.innerHTML=photos.map(photo=>'<figure><img src="'+photo.src+'" alt="'+photo.caption+'"></figure>').join('');
     dialog.showModal();
     track.scrollLeft=index*track.clientWidth;
     updateViewer();
