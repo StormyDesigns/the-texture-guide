@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {assertDevConfig,createAccountController,normalizeEmail,validEmail,validOtp,friendlyError,EXPECTED_URL} from './auth-core.mjs';
+const config={url:EXPECTED_URL,publishableKey:'sb_publishable_example',allowedOrigins:['http://localhost:4173'],emailEnabled:true,googleEnabled:true,otpLength:6};
+const user={id:'verified-user',email:'client@example.invalid',email_confirmed_at:'2027-01-01',is_anonymous:false};
+function fake({identity=user,profile=null,roles=[],preferences=null,fail='' }={}){
+ const writes=[],calls=[];
+ const state={profile,roles:[...roles],preferences};
+ const result=(data,error=null)=>({data,error});
+ const client={
+  auth:{
+   getUser:async()=>result({user:identity}),
+   signInWithOtp:async args=>{calls.push(['otp',args]);return result({});},
+   verifyOtp:async args=>{calls.push(['verify',args]);return result({},fail==='verify'?{code:'otp_expired'}:null);},
+   signInWithOAuth:async args=>{calls.push(['oauth',args]);return result({});},
+   signOut:async args=>{calls.push(['signout',args]);return result({});}
+  },
+  from(table){
+   return {
+    select(){return {eq(key,id){assert.equal(key,'user_id');assert.equal(id,identity.id);return table==='user_profiles'?{maybeSingle:async()=>result(state.profile)}:Promise.resolve(result(state.roles.map(role=>({role}))))}}},
+    async upsert(row,opts){
+     assert.equal(row.user_id,identity.id);
+     writes.push({table,row,opts});
+     if(fail===table)return result(null,{code:'test_failure'});
+     if(table==='user_profiles')state.profile=row;
+     if(table==='user_roles'&&!state.roles.includes(row.role))state.roles.push(row.role);
+     if(table==='notification_preferences'&&state.preferences===null)state.preferences=row;
+     return result(null);
+    }
+   };
+  }
+ };
+ return {controller:createAccountController(client,config),writes,calls,state,client};
+}
+test('only approved development origin, publishable key and project',()=>{
+ assert.doesNotThrow(()=>assertDevConfig(config,'http://localhost:4173'));
+ assert.throws(()=>assertDevConfig({...config,url:'https://prod.supabase.co'},'http://localhost:4173'));
+ assert.throws(()=>assertDevConfig({...config,publishableKey:'sb_secret_x'},'http://localhost:4173'));
+ assert.throws(()=>assertDevConfig(config,'https://thetextureguide.com'));
+});
+test('normalizes email and validates OTP format with leading zeros',()=>{
+ assert.equal(normalizeEmail(' TEST@EXAMPLE.COM '),'test@example.com');
+ assert.equal(validEmail('not-an-email'),false);
+ assert.equal(validOtp('001234',6),true);
+ assert.equal(validOtp('123abc',6),false);
+});
+test('combined registration/login without checking email existence',async()=>{
+ const f=fake();await f.controller.sendCode(' CLIENT@Example.Invalid ');
+ assert.deepEqual(f.calls[0],['otp',{email:'client@example.invalid',options:{shouldCreateUser:true}}]);
+ assert.equal(f.writes.length,0);
+});
+test('provider flags block network calls before setup',async()=>{
+ const f=fake();const off=createAccountController(f.client,{...config,emailEnabled:false,googleEnabled:false});
+ await assert.rejects(off.sendCode(user.email));await assert.rejects(off.verifyCode(user.email,'123456'));await assert.rejects(off.startGoogle('http://localhost:4173/phase2-auth/'));
+ assert.equal(f.calls.length,0);
+});
+test('verification failures do not load or write account',async()=>{
+ const f=fake({fail:'verify'});await assert.rejects(f.controller.verifyCode(user.email,'123456'));assert.equal(f.writes.length,0);
+});
+test('invalid, anonymous and unverified identities cannot write profiles',async()=>{
+ for(const identity of [null,{...user,is_anonymous:true},{...user,email_confirmed_at:null}]){
+ const f=fake({identity});await assert.rejects(f.controller.completeProfile('A','B',false));assert.equal(f.writes.length,0);
+ }
+});
+test('new user, retry is idempotent, default no marketing or SMS',async()=>{
+ const f=fake();const a=await f.controller.completeProfile(' Ava ',' Client ',false);
+ assert.deepEqual(a.roles,['client']);assert.equal(a.profile.first_name,'Ava');
+ await f.controller.completeProfile('Ava','Client',true);
+ assert.deepEqual(f.state.roles,['client']);assert.equal(f.state.preferences.marketing_email,false);assert.ok(!('appointment_sms' in f.state.preferences));
+});
+test('stylist adds client role without losing stylist or existing preferences',async()=>{
+ const f=fake({profile:{first_name:'A',last_name:'B'},roles:['stylist'],preferences:{marketing_email:true}});
+ const a=await f.controller.activateClient();assert.deepEqual(a.roles,['stylist','client']);
+ assert.deepEqual(f.state.preferences,{marketing_email:true});assert.ok(f.writes.every(x=>x.row.role!=='platform_admin'));
+});
+test('failed profile write cannot subsequently grant role',async()=>{
+ const f=fake({fail:'user_profiles'});await assert.rejects(f.controller.completeProfile('A','B',false));assert.equal(f.writes.length,1);
+});
+test('Google allows exact callback only and uses Google provider',async()=>{
+ const f=fake();await assert.rejects(f.controller.startGoogle('https://evil.example/phase2-auth/'));
+ await assert.rejects(f.controller.startGoogle('http://localhost:4173/phase2-auth/?next=https://evil.example'));
+ await f.controller.startGoogle('http://localhost:4173/phase2-auth/');assert.equal(f.calls[0][1].provider,'google');
+});
+test('sign out local and global; rejects unexpected scope',async()=>{
+ const f=fake();await f.controller.signOut();await f.controller.signOut('global');await assert.rejects(f.controller.signOut('others'));assert.deepEqual(f.calls.map(x=>x[1].scope),['local','global']);
+});
+test('safe error text never leaks backend error or email enumeration details',()=>{
+ assert.match(friendlyError({status:429},'send'),/wait/);
+ assert.match(friendlyError({code:'otp_expired'},'verify'),/expired/);
+ assert.doesNotMatch(friendlyError({message:'user not found: secret@example.com'},'send'),/secret|not found/);
+});
