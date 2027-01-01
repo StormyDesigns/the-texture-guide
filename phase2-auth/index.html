@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://ntpbhvgldbigctrwwlhh.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self';">
+<title>Sign in | The Texture Guide — Development</title>
+<link rel="stylesheet" href="./styles.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><span class="brand">The Texture Guide</span><span class="dev">Development only</span></header>
+<main>
+<p class="note">Test environment. Do not enter real client hair or payment information.</p>
+<div class="panel">
+<p id="status" role="status" aria-live="polite"></p>
+<section id="loading"><h1>Checking your session…</h1></section>
+<section id="start" hidden><h1 tabindex="-1">Welcome to The Texture Guide</h1><p>Log in or create an account to discover and connect with hairstylists.</p><button id="google" type="button">Continue with Google</button><div class="separator">or</div><form id="email-form"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"><button class="primary" id="send">Continue with email</button></form><p class="small" id="setup-note"></p></section>
+<section id="verify" hidden><button class="link" id="change-email">Change email</button><h1 tabindex="-1">Check your email</h1><p>Enter the code sent to <strong id="destination"></strong>.</p><form id="verify-form"><label for="code">Verification code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" required><button class="primary" id="verify-button">Verify email</button></form><button id="resend" class="link">Resend code</button></section>
+<section id="profile" hidden><h1 tabindex="-1">Let's get to know you</h1><form id="profile-form"><label for="first">First name</label><input id="first" autocomplete="given-name" maxlength="80" required><label for="last">Last name</label><input id="last" autocomplete="family-name" maxlength="80" required><label class="check"><input type="checkbox" id="marketing">Send me optional Texture Guide news and hair care tips.</label><button class="primary">Continue</button></form><button class="link" data-signout>Sign out</button></section>
+<section id="activate" hidden><h1 tabindex="-1">Welcome back</h1><p>Your existing account works here too. Add client access without changing your stylist permissions.</p><button id="activate-button" class="primary">Continue as client</button><button class="link" data-signout>Sign out</button></section>
+<section id="hair" hidden><h1 tabindex="-1">You're all set!</h1><p>Your account is ready. Completing a hair profile will be optional in the next milestone.</p><button id="skip" class="primary">Skip for now</button></section>
+<section id="done" hidden><h1 tabindex="-1" id="greeting">Welcome back</h1><p>You're signed in to the development project.</p><dl><dt>Email</dt><dd id="account-email"></dd><dt>Account access</dt><dd id="account-roles"></dd></dl><p class="small">The client dashboard, hair questionnaire and booking experience will be connected later. Phone number and SMS reminders are optional and are not collected here.</p><button class="primary" data-signout>Sign out</button><button class="link" id="global-signout">Sign out all devices</button></section>
+<section id="failure" hidden><h1 tabindex="-1">Unable to connect</h1><p>Check your connection and development configuration. No access has been granted in this browser.</p><button id="retry">Try again</button><button data-signout class="link">Sign out</button></section>
+</div>
+</main>
+</body>
+</html>
