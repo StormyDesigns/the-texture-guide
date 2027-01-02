@@ -14,7 +14,7 @@ export function friendlyError(error, operation) {
   if (stage === 'account_after_verify') return 'Your code was accepted, but we couldn’t open your account. Select Try again, or sign out and sign back in.' + support;
   if ([ 'session_not_found', 'session_expired', 'refresh_token_not_found', 'refresh_token_already_used', 'bad_jwt' ].includes(code) || status === 401) return 'Your sign-in session is no longer valid. Sign out and sign in again to continue.';
   if (status === 429 || ['over_email_send_rate_limit','over_request_rate_limit','over_sms_send_rate_limit'].includes(code)) return 'Too many requests. Wait a few minutes, then try again.';
-  if (stage === 'verify' && ['otp_expired','invalid_otp','invalid_grant','validation_failed'].includes(code)) return 'That code is incorrect or expired. Check the newest email or select Resend code.';
+  if (stage === 'verify' && ['otp_expired','invalid_otp','invalid_grant','validation_failed'].includes(code)) return 'The verification code you entered is incorrect or has expired. Double-check the six-digit code we sent to your email, or select Resend code to receive a new one.';
   if (code === 'provider_disabled' || code === 'email_provider_disabled') return stage === 'google' ? 'Google sign-in is not available yet. Continue with email instead.' : 'Email sign-in is temporarily unavailable. Contact support to continue.';
   if (stage === 'google' && ['access_denied','user_cancelled'].includes(code)) return 'Google sign-in was canceled. Try Google again or continue with email.';
   if (stage === 'send' && ['email_address_invalid','validation_failed'].includes(code)) return 'Check that your email address is spelled correctly, then try again.';
@@ -34,7 +34,7 @@ export function friendlyError(error, operation) {
   if (stage === 'session') return 'We couldn’t check your sign-in session. Select Try again, or sign out and sign in again.' + support;
   if (stage === 'account_load') return 'We couldn’t load your account details. Select Try again or sign out and sign back in.' + support;
   if (stage === 'send') return 'We couldn’t send your verification code. Check your email address and try again.' + support;
-  if (stage === 'verify') return 'We couldn’t verify your code. Check the newest email or select Resend code.' + support;
+  if (stage === 'verify') return 'We couldn’t verify your code. Double-check the six-digit code we sent to your email, or select Resend code to receive a new one.' + support;
   if (stage === 'google') return 'Google sign-in couldn’t be completed. Try Google again or continue with email.' + support;
   if (stage === 'signout') return 'We couldn’t sign you out. Try signing out again before leaving this device.' + support;
   return 'Something interrupted this step. Try again.' + support;
