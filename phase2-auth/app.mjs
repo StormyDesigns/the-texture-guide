@@ -1,6 +1,8 @@
 import {DEV_CONFIG as config} from './config.mjs';
 import {assertDevConfig,createAccountController,friendlyError,normalizeEmail,validEmail,validOtp} from './auth-core.mjs';
+import {installKeyboardVisibility} from './keyboard-viewport.mjs';
 const $=id=>document.getElementById(id);
+const refreshKeyboardVisibility=installKeyboardVisibility();
 let client, controller, currentAccount, email='', resendAt=0, busy=false, timer, generation=0;
 function show(id, text='', kind='info') {
   for (const el of document.querySelectorAll('section')) el.hidden=el.id!==id;
@@ -11,6 +13,8 @@ function message(value, kind='info'){
   $('status').textContent=value;
   $('status').dataset.kind=kind;
   $('support-link').hidden=!value.toLowerCase().includes('contact support');
+  // Status copy may change the input's position while the keyboard is open.
+  refreshKeyboardVisibility();
 }
 function invalid(field,text){field.setAttribute('aria-invalid','true');message(text,'error');field.focus();}
 function resetValidation(){for(const field of document.querySelectorAll('[aria-invalid]'))field.removeAttribute('aria-invalid');}
@@ -80,7 +84,7 @@ function start(){
   $('setup-note').textContent=(!config.emailEnabled||!config.googleEnabled)?'Sign-in methods are enabled after their development provider setup is verified.':'Use the same verified email for either login method.';
   $('code').maxLength=config.otpLength;$('code').pattern='[0-9]{'+config.otpLength+'}';
   $('email-form').onsubmit=e=>{e.preventDefault();const candidate=normalizeEmail($('email').value);resetValidation();if(!validEmail(candidate)){invalid($('email'),'Enter a valid email address, like name@example.com.');return;}run('send',async()=>{email=await controller.sendCode(candidate);resendAt=Date.now()+config.resendSeconds*1000;$('destination').textContent=email;$('code').value='';show('verify');$('code').focus();})};
-  $('verify-form').onsubmit=e=>{e.preventDefault();const code=$('code').value.trim();resetValidation();if(!validOtp(code,config.otpLength)){invalid($('code'),'Enter the six-digit code from your most recent verification email.');return;}run('verify',async()=>{const account=await controller.verifyCode(email,code);$('code').value='';route(account);})};
+  $('verify-form').onsubmit=e=>{e.preventDefault();const code=$('code').value.trim();resetValidation();if(!validOtp(code,config.otpLength)){invalid($('code'),'Enter the six-digit verification code we sent to your email.');return;}run('verify',async()=>{const account=await controller.verifyCode(email,code);$('code').value='';route(account);})};
   $('resend').onclick=()=>{if(Date.now()<resendAt||!email)return;run('send',async()=>{await controller.sendCode(email);resendAt=Date.now()+config.resendSeconds*1000;$('code').value='';message('A new code was requested. Check your inbox or spam folder. Use only the most recent code.');})};
   $('change-email').onclick=()=>{if(!busy){email='';$('code').value='';show('start');}};
   $('google').onclick=()=>run('google',()=>controller.startGoogle(location.origin+'/phase2-auth/'));
