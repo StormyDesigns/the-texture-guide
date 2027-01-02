@@ -3,3 +3,5 @@
 #status:not(:empty){padding:12px 14px;border:1px solid #b9c5b1;border-radius:8px;background:#f0f5ec;color:#344e32;font-size:15px}#status[data-kind="error"]:not(:empty){border-color:#b9737c;background:#fff0f0;color:#852330}#support-link{display:block;margin:-8px 0 16px;color:#852330;font-size:14px;font-weight:600}input[aria-invalid="true"]{border-color:#a02733;box-shadow:0 0 0 1px #a02733}
 
 .verification-instructions{overflow-wrap:anywhere}.verification-instructions button.inline-link{display:inline;min-height:24px;padding:0;margin:0;vertical-align:baseline;font:inherit;white-space:nowrap;text-decoration:underline;border-radius:2px}#verify #resend{display:block;margin:10px auto 0;text-align:center}
+
+button.secondary{background:transparent;color:var(--ink);border:1px solid var(--ink)}
