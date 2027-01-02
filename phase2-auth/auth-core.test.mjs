@@ -17,7 +17,7 @@ function fake({identity=user,profile=null,roles=[],preferences=null,fail='' }={}
   },
   from(table){
    return {
-    select(){return {eq(key,id){assert.equal(key,'user_id');assert.equal(id,identity.id);return table==='user_profiles'?{maybeSingle:async()=>result(state.profile)}:Promise.resolve(result(state.roles.map(role=>({role}))))}}},
+    select(){return {eq(key,id){assert.equal(key,'user_id');assert.equal(id,identity.id);return table==='user_profiles'?{maybeSingle:async()=>result(state.profile)}:table==='notification_preferences'?{maybeSingle:async()=>result(state.preferences)}:Promise.resolve(result(state.roles.map(role=>({role}))))}}},
     update(row){return {eq:async(key,id)=>{assert.equal(table,'user_profiles');assert.equal(key,'user_id');assert.equal(id,identity.id);assert.deepEqual(Object.keys(row).sort(),['first_name','last_name']);writes.push({table,row,operation:'update'});if(fail==='profile_update')return result(null,{code:'test_failure'});if(state.profile)state.profile={...state.profile,...row};return result(null);}}},
     async upsert(row,opts){
      assert.equal(row.user_id,identity.id);
@@ -86,7 +86,7 @@ test('sign out local and global; rejects unexpected scope',async()=>{
  const f=fake();await f.controller.signOut();await f.controller.signOut('global');await assert.rejects(f.controller.signOut('others'));assert.deepEqual(f.calls.map(x=>x[1].scope),['local','global']);
 });
 test('safe error text never leaks backend error or email enumeration details',()=>{
- assert.match(friendlyError({status:429},'send'),/wait/);
+ assert.match(friendlyError({status:429},'send'),/wait/i);
  assert.match(friendlyError({code:'otp_expired'},'verify'),/expired/);
  assert.doesNotMatch(friendlyError({message:'user not found: secret@example.com'},'send'),/secret|not found/);
 });
@@ -98,4 +98,27 @@ test('profile writes never merge-update the immutable user ID',async()=>{
 });
 test('failed name update never grants a client role',async()=>{
  const f=fake({fail:'profile_update'});await assert.rejects(f.controller.completeProfile('A','B',false));assert.equal(f.state.roles.length,0);assert.equal(f.state.preferences,null);
+});
+
+test('specific actionable errors, without revealing backend details or account existence',()=>{
+ const cases=[
+   [{code:'42501',stage:'profile_update',message:'private table name'},'profile',/email is verified.*sav.*Continue/i],
+   [{code:'otp_expired'},'verify',/incorrect or expired.*Resend code/i],
+   [{status:429},'send',/wait a few minutes/i],
+   [{name:'TypeError',stage:'profile_update'},'profile',/connection.*try again/i],
+   [{stage:'preferences'},'profile',/notification preferences.*Continue/i],
+   [{stage:'client_role'},'profile',/client account.*Continue/i],
+   [{code:'session_not_found'},'profile',/sign out and sign in again/i],
+   [{stage:'account_after_verify'},'verify',/code was accepted.*Try again/i],
+   [{code:'provider_disabled'},'google',/continue with email/i],
+ ];
+ for(const [err,op,expected] of cases){const copy=friendlyError(err,op);assert.match(copy,expected);assert.doesNotMatch(copy,/42501|private table name|user_id/);}
+});
+test('partial notification preference failure remains recoverable and is tagged',async()=>{
+ const f=fake({fail:'notification_preferences'});
+ await assert.rejects(f.controller.completeProfile('Ava','Client',false),err=>err.stage==='preferences');
+ const a=await f.controller.account();assert.equal(a.preferencesReady,false);assert.deepEqual(a.roles,['client']);
+});
+test('failed profile update is tagged instead of surfacing database details',async()=>{
+ const f=fake({fail:'profile_update'});await assert.rejects(f.controller.completeProfile('A','B',false),err=>err.stage==='profile_update'&&err.code==='test_failure'&&!err.message);
 });
