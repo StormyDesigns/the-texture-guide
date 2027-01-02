@@ -18,11 +18,12 @@ function fake({identity=user,profile=null,roles=[],preferences=null,fail='' }={}
   from(table){
    return {
     select(){return {eq(key,id){assert.equal(key,'user_id');assert.equal(id,identity.id);return table==='user_profiles'?{maybeSingle:async()=>result(state.profile)}:Promise.resolve(result(state.roles.map(role=>({role}))))}}},
+    update(row){return {eq:async(key,id)=>{assert.equal(table,'user_profiles');assert.equal(key,'user_id');assert.equal(id,identity.id);assert.deepEqual(Object.keys(row).sort(),['first_name','last_name']);writes.push({table,row,operation:'update'});if(fail==='profile_update')return result(null,{code:'test_failure'});if(state.profile)state.profile={...state.profile,...row};return result(null);}}},
     async upsert(row,opts){
      assert.equal(row.user_id,identity.id);
      writes.push({table,row,opts});
      if(fail===table)return result(null,{code:'test_failure'});
-     if(table==='user_profiles')state.profile=row;
+     if(table==='user_profiles'&&(!opts.ignoreDuplicates||!state.profile))state.profile=row;
      if(table==='user_roles'&&!state.roles.includes(row.role))state.roles.push(row.role);
      if(table==='notification_preferences'&&state.preferences===null)state.preferences=row;
      return result(null);
@@ -88,4 +89,13 @@ test('safe error text never leaks backend error or email enumeration details',()
  assert.match(friendlyError({status:429},'send'),/wait/);
  assert.match(friendlyError({code:'otp_expired'},'verify'),/expired/);
  assert.doesNotMatch(friendlyError({message:'user not found: secret@example.com'},'send'),/secret|not found/);
+});
+
+test('profile writes never merge-update the immutable user ID',async()=>{
+ const f=fake();await f.controller.completeProfile('Ava','Client',false);
+ assert.equal(f.writes[0].opts.ignoreDuplicates,true);assert.deepEqual(f.writes[1].row,{first_name:'Ava',last_name:'Client'});
+ await f.controller.completeProfile('Ava','Updated',false);assert.equal(f.state.profile.last_name,'Updated');assert.equal(f.state.profile.user_id,user.id);
+});
+test('failed name update never grants a client role',async()=>{
+ const f=fake({fail:'profile_update'});await assert.rejects(f.controller.completeProfile('A','B',false));assert.equal(f.state.roles.length,0);assert.equal(f.state.preferences,null);
 });
