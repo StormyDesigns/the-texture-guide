@@ -103,7 +103,7 @@ test('failed name update never grants a client role',async()=>{
 test('specific actionable errors, without revealing backend details or account existence',()=>{
  const cases=[
    [{code:'42501',stage:'profile_update',message:'private table name'},'profile',/email is verified.*sav.*Continue/i],
-   [{code:'otp_expired'},'verify',/incorrect or expired.*Resend code/i],
+   [{code:'otp_expired'},'verify',/incorrect or has expired.*six-digit code.*Resend code/i],
    [{status:429},'send',/wait a few minutes/i],
    [{name:'TypeError',stage:'profile_update'},'profile',/connection.*try again/i],
    [{stage:'preferences'},'profile',/notification preferences.*Continue/i],
