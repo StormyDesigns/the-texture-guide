@@ -122,3 +122,32 @@ test('partial notification preference failure remains recoverable and is tagged'
 test('failed profile update is tagged instead of surfacing database details',async()=>{
  const f=fake({fail:'profile_update'});await assert.rejects(f.controller.completeProfile('A','B',false),err=>err.stage==='profile_update'&&err.code==='test_failure'&&!err.message);
 });
+
+test('OAuth rejects noncanonical callback URLs before provider calls', async()=>{
+ const f=fake();
+ for (const url of [
+  'https://localhost:4173/phase2-auth/', 'http://localhost:4174/phase2-auth/',
+  'http://localhost:4173/phase2-auth', 'http://localhost:4173/phase2-auth/#fragment',
+  'http://localhost:4173/phase2-auth/?', 'http://localhost:4173/phase2-auth/#',
+  'http://user:pass@localhost:4173/phase2-auth/',
+  'http://localhost:4173/other/../phase2-auth/', 'http://localhost:4173/phase2-auth/ ',
+  'http://localhost:4173.evil.example/phase2-auth/', null
+ ]) await assert.rejects(f.controller.startGoogle(url), /Unapproved redirect/);
+ assert.equal(f.calls.length,0);
+ const previewOrigin='https://texture-guide-development.stormyjackson20.chatgpt.site';
+ const hosted=createAccountController(f.client,{...config,allowedOrigins:[previewOrigin]});
+ await hosted.startGoogle(previewOrigin+'/phase2-auth/');
+ assert.deepEqual(f.calls[0],['oauth',{provider:'google',options:{redirectTo:previewOrigin+'/phase2-auth/'}}]);
+});
+test('malformed email and code never reach authentication provider',async()=>{
+ const f=fake();
+ for (const email of ['','missing-at','a@','a b@example.com']) await assert.rejects(f.controller.sendCode(email));
+ for (const code of ['','12345','1234567','12345a',123456]) await assert.rejects(f.controller.verifyCode(user.email,code));
+ assert.equal(f.calls.length,0);
+ assert.equal(f.writes.length,0);
+});
+test('canceled OAuth and stale sessions provide recovery without backend disclosure',()=>{
+ assert.match(friendlyError({code:'access_denied',message:'private provider data'},'google'),/canceled.*email/i);
+ assert.match(friendlyError({code:'refresh_token_already_used'},'session'),/sign out and sign in again/i);
+ assert.doesNotMatch(friendlyError({code:'access_denied',message:'private provider data'},'google'),/private/);
+});
