@@ -81,8 +81,8 @@ export function createAccountController(client, config) {
     },
     async startGoogle(redirectTo) {
       if (!config.googleEnabled) throw Error('Google setup is not enabled.');
-      const url = new URL(redirectTo);
-      if (!config.allowedOrigins.includes(url.origin) || url.pathname !== '/phase2-auth/' || url.search || url.hash) throw Error('Unapproved redirect.');
+      // Compare the literal callback to the allowlist, not only its parsed origin.
+      if (typeof redirectTo !== 'string' || !config.allowedOrigins.some(origin => redirectTo === origin + '/phase2-auth/')) throw Error('Unapproved redirect.');
       await checked('google',()=>client.auth.signInWithOAuth({ provider:'google', options:{redirectTo} }));
     },
     account,
