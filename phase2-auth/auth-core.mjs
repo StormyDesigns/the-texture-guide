@@ -59,7 +59,10 @@ export function createAccountController(client, config) {
       const first = String(firstName).trim(), last = String(lastName).trim();
       if (!first || !last || first.length > 80 || last.length > 80) throw Error('Enter your first and last name.');
       // Each operation is retryable. Do not overwrite existing consent or assign admin.
-      checked(await client.from('user_profiles').upsert({user_id:user.id, first_name:first, last_name:last},{onConflict:'user_id'}));
+      // Insert if absent, then update only editable columns. A merge upsert also
+    // attempts to update user_id, which is intentionally immutable.
+    checked(await client.from('user_profiles').upsert({user_id:user.id, first_name:first, last_name:last},{onConflict:'user_id',ignoreDuplicates:true}));
+    checked(await client.from('user_profiles').update({first_name:first,last_name:last}).eq('user_id',user.id));
       checked(await client.from('user_roles').upsert({user_id:user.id,role:'client'},{onConflict:'user_id,role',ignoreDuplicates:true}));
       checked(await client.from('notification_preferences').upsert({user_id:user.id,marketing_email:marketing===true},{onConflict:'user_id',ignoreDuplicates:true}));
       return account();
