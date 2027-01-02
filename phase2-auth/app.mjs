@@ -94,7 +94,10 @@ function start(){
     run('profile',async()=>route(await controller.completeProfile($('first').value,$('last').value,$('marketing').checked),true));
   };
   $('activate-button').onclick=()=>run('profile',async()=>route(await controller.activateClient()));
+  $('continue-hair').onclick=()=>currentAccount&&show('hair-preview');
   $('skip').onclick=()=>currentAccount&&route(currentAccount);
+  $('hair-preview-back').onclick=()=>currentAccount&&route(currentAccount);
+  $('open-hair').onclick=()=>currentAccount&&route(currentAccount,true);
   for(const button of document.querySelectorAll('[data-signout]'))button.onclick=()=>signOut('local');
   $('global-signout').onclick=()=>{if(confirm('Sign out of all devices?'))signOut('global');};
   $('retry').onclick=restore;
